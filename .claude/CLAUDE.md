@@ -1,5 +1,7 @@
 # DiceFive
 
+@../ai-sandbox/rules/CLAUDE.md
+
 ## The project
 
 A local (no netplay) five-dice scorecard game for Android. Its tagline: "The family classic where you

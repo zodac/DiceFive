@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Make a git commit in this repo - the required "[Category] Short description" subject, the category list, attribution and what never to commit. Use for every commit.
+description: Make a git commit in this repo - the required "[Category] Short description" subject, the category list and what never to commit. Use for every commit.
 ---
 
 # Committing
@@ -10,7 +10,8 @@ description: Make a git commit in this repo - the required "[Category] Short des
    this conversation. Never commit scratch tests, debug colours (`grep` for `Color.Green`/`Magenta` after art work), or
    anything under `assets/` (except `assets/full-description.txt`).
 3. Subject: `[Category] Short description`, enforced by `.githooks/commit-msg` (enable per clone with
-   `scripts/install-git-hooks.sh`). Later lines are free-form; the attribution trailers go at the very end.
+   `scripts/install-git-hooks.sh`). Later lines are free-form. No attribution trailers: `"attribution": false` in
+   `.claude/settings.json` turns them off.
 4. Never push unless asked.
 
 ## Categories

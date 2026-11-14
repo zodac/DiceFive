@@ -20,7 +20,8 @@
 #                             once the project is proven to build on it (see "Java" below)
 #                 - the Debian tag of its download stage (FROM debian:X.Y), kept on the ai-sandbox base's
 #                   own (ai-sandbox/image/base/Dockerfile) rather than bumped on its own
-#                 - its Debian packages (# BEGIN/END DEBIAN PACKAGES blocks), resolved against the
+#                 - its Debian packages (# BEGIN/END DEBIAN PACKAGES blocks), by the ai-sandbox
+#                   submodule's `sandbox.sh update-versions --packages-only`, resolved against the
 #                   ai-sandbox base's Debian release - the one the image actually runs on
 #                 - the sandbox emulator's Android API (`ARG EMULATOR_API` in ai-sandbox-configuration/Dockerfile
 #                   and the fallback in ai-sandbox-configuration/bin/emulator.sh), which follows compileSdk: the newest stable Google
@@ -872,8 +873,8 @@ update_java() {
 # The sandbox runs on the shared ai-sandbox base image, so ITS Debian release (the `FROM debian:X.Y` in
 # ai-sandbox/image/base/Dockerfile, bumped in that repo) is the one that matters. This project's own
 # Dockerfile has a `FROM debian:X.Y` only for its download stage, which is kept on the same release
-# here - never bumped on its own, so the two can't drift apart. The apt updater resolves this file's
-# package pins against the same release (see ai_sandbox_debian), since a pin resolved against a newer
+# here - never bumped on its own, so the two can't drift apart. The apt updater (section 9) resolves
+# this file's package pins against the same release, since a pin resolved against a newer
 # point release than the base runs could fail to install there.
 
 # The ai-sandbox base's Debian image (`debian:X.Y`), or nothing if the submodule isn't checked out.
@@ -1521,217 +1522,33 @@ update_version_catalog() {
     sync_catalog_followers
 }
 
-# ── 9. Debian (apt) packages ─────────────────────────────────────────────────
-# For each # BEGIN/END <LABEL> PACKAGES block in the given Dockerfile:
-#   - Determines the preceding FROM image and queries apt-cache policy in a fresh container
-#   - If packages aren't in the base image's default repos (a section after an added APT repo), falls
-#     back to building a temporary context image from all Dockerfile content up to that section, using
-#     the Dockerfile's own directory as the build context (and, for a `FROM ${BASE_IMAGE}` stage, that
-#     base's Debian image as BASE_IMAGE: the ai-sandbox base itself is only ever built locally).
-#     Version pins in earlier <LABEL> PACKAGES blocks are stripped so they install cleanly in the
-#     context image, and the section's own stage drops its `COPY --from=` lines and any RUN that
-#     bind-mounts another stage, so the stages they name (the ~10 GB of Android downloads, the
-#     Playwright libraries) are not built.
-#   - Updates each package's pinned version in-place via sed
-# Best-effort per section.
+# ── 9. Debian (apt) packages (the ai-sandbox submodule's updater) ─────────────
+# The pins in ai-sandbox-configuration/Dockerfile's BEGIN/END DEBIAN PACKAGES block, moved by the
+# submodule's own `sandbox.sh update-versions --project-only --packages-only`: it resolves each package
+# against the shared base's Debian release (the one the sandbox runs on - a `FROM ${BASE_IMAGE}` stage
+# included) and touches no FROM line, which stay this script's (the JDK above, the download stage's
+# Debian in section 3). All or nothing: a package with no candidate leaves every pin as it was. Its
+# "<package> → <version>" lines are recorded for the summary, with the old pin read from the file first.
 
-_parse_apt_candidates() {
-    awk '
-        /^[a-z0-9]/ { pkg = $1; sub(/:$/, "", pkg) }
-        /Candidate:/ { if ($2 != "(none)") print pkg "=" $2 }
-    '
-}
-
-update_apt_packages() {
-    local dockerfile="${1}"
-    local label="${2}"
-    local start_marker="# BEGIN ${label} PACKAGES"
-    local end_marker="# END ${label} PACKAGES"
-
-    if ! grep -q "${start_marker}" "${dockerfile}"; then
-        return 0
-    fi
-    if ! command -v docker >/dev/null 2>&1; then
-        warn "docker not available, skipping ${label} packages in ${dockerfile}"
-        return 0
-    fi
-
-    local section_count
-    section_count=$(grep -c "${start_marker}" "${dockerfile}")
-
+update_sandbox_packages() {
     echo
-    section "🔍 Updating ${label} packages in ${dockerfile} (${section_count} section(s))..."
+    section "🔍 Updating the Debian packages in ${SANDBOX_DOCKERFILE} (ai-sandbox update-versions)..."
 
-    for ((section = 1; section <= section_count; section++)); do
-
-        # Resolve the FROM image that immediately precedes this section
-        local base_image
-        base_image=$(awk -v start="${start_marker}" -v n="${section}" '
-            /^FROM / { img = $2 }
-            $0 ~ start { count++; if (count == n) { print img; exit } }
-        ' "${dockerfile}")
-
-        if [[ -z "${base_image}" ]]; then
-            warn "Could not determine base image for section ${section}, skipping"
-            continue
-        fi
-
-        # A stage built on the shared ai-sandbox base (`FROM ${BASE_IMAGE}`) runs on that base's Debian
-        # release; resolve its pins against the plain Debian image of the same release, which the fallback's
-        # context image is also built on.
-        local context_build_args=()
-        if [[ "${base_image}" == "\${BASE_IMAGE}" ]]; then
-            base_image=$(ai_sandbox_debian)
-            if [[ -z "${base_image}" ]]; then
-                warn "Could not read the ai-sandbox base's Debian release for section ${section}, skipping"
-                continue
-            fi
-            context_build_args=(--build-arg "BASE_IMAGE=${base_image}")
-        fi
-
-        if ! docker pull "${base_image}" >/dev/null 2>&1; then
-            warn "Could not pull ${base_image}, skipping section ${section}"
-            continue
-        fi
-
-        # Extract the package names from this section (part before '=')
-        local package_block
-        package_block=$(awk -v start="${start_marker}" -v end="${end_marker}" -v n="${section}" '
-            $0 ~ start { count++; if (count == n) in_block = 1 }
-            in_block
-            $0 ~ end && in_block { in_block = 0 }
-        ' "${dockerfile}")
-
-        local package_names=()
-        mapfile -t package_names < <(
-            echo "${package_block}" | grep -oP '^\s*[a-z0-9.+-]+(?==)' | sed 's/^[[:space:]]*//' || true
-        )
-
-        if [[ "${#package_names[@]}" -eq 0 ]]; then
-            warn "No packages found in section ${section}, skipping"
-            continue
-        fi
-
-        # ── Quick path: query directly from the base image ────────────────────
-        local versions_raw
-        versions_raw=$(docker run --rm "${base_image}" sh -c \
-            "apt-get update -qq -o Acquire::Languages=none 2>/dev/null \
-             && apt-cache policy ${package_names[*]}" || true)
-
-        unset apt_versions
-        declare -A apt_versions
-        while IFS='=' read -r pkg ver; do
-            [[ -n "${pkg}" && -n "${ver}" ]] && apt_versions["${pkg}"]="${ver}"
-        done < <(echo "${versions_raw}" | _parse_apt_candidates || true)
-
-        # Detect any package with no Candidate (repo not configured in base image)
-        local first_missing=""
-        for package in "${package_names[@]}"; do
-            if [[ -z "${apt_versions["${package}"]:-}" ]]; then
-                first_missing="${package}"
-                break
-            fi
-        done
-
-        # ── Fallback: build a context image that includes the repo setup ──────
-        # Extracts all Dockerfile content up to (not including) this section's BEGIN
-        # marker and builds a temporary image. Version pins in earlier <label> PACKAGES
-        # blocks are stripped (gsub) so they install as latest-available rather than
-        # requiring exact versions that may no longer be in the apt cache. In this section's
-        # own stage, COPY --from lines and RUN instructions that bind-mount another stage
-        # (`--mount=type=bind,from=...`) are dropped: an apt query needs neither the copied
-        # toolchains nor what a mounted stage installs, and the stages they name are then
-        # never built. Earlier stages keep theirs.
-        local temp_image=""
-        if [[ -n "${first_missing}" ]]; then
-
-            local tmpdir stage_from
-            tmpdir=$(mktemp -d)
-            temp_image="dep-update-ctx-$$-${section}"
-
-            # Line number of this section's stage's FROM
-            stage_from=$(awk -v start="${start_marker}" -v n="${section}" '
-                /^FROM / { from = NR }
-                $0 ~ start { count++; if (count == n) { print from; exit } }
-            ' "${dockerfile}")
-
-            awk -v start="${start_marker}" -v end="${end_marker}" -v n="${section}" -v stage_from="${stage_from}" '
-                BEGIN { count = 0; in_prev_block = 0; in_mount_run = 0 }
-                in_mount_run {                  # the rest of a dropped RUN, up to its last continuation
-                    if ($0 !~ /\\$/) in_mount_run = 0
-                    next
-                }
-                $0 ~ start {
-                    count++
-                    if (count == n) exit        # stop before the nth BEGIN
-                    in_prev_block = 1; print; next
-                }
-                $0 ~ end { in_prev_block = 0; print; next }
-                in_prev_block {
-                    gsub(/="[^"]*"/, "")        # strip version pins → install unpinned
-                    print; next
-                }
-                NR > stage_from && /^COPY --from=/ { next }    # no toolchains for an apt query
-                NR > stage_from && /^RUN .*--mount=type=bind,from=/ {
-                    if ($0 ~ /\\$/) in_mount_run = 1
-                    next
-                }
-                { print }
-            ' "${dockerfile}" > "${tmpdir}/Dockerfile"
-
-            if ! docker build ${context_build_args+"${context_build_args[@]}"} -t "${temp_image}" -f "${tmpdir}/Dockerfile" \
-                "$(dirname "${dockerfile}")" >/dev/null 2>&1; then
-                warn "Context image build failed for section ${section}, skipping"
-                rm -rf "${tmpdir}"
-                temp_image=""
-                continue
-            fi
-            rm -rf "${tmpdir}"
-
-            # Re-query from the context image (which has the extra repos configured)
-            versions_raw=$(docker run --rm "${temp_image}" sh -c \
-                "apt-get update -qq -o Acquire::Languages=none 2>/dev/null \
-                 && apt-cache policy ${package_names[*]}" || true)
-
-            unset apt_versions
-            declare -A apt_versions
-            while IFS='=' read -r pkg ver; do
-                [[ -n "${pkg}" && -n "${ver}" ]] && apt_versions["${pkg}"]="${ver}"
-            done < <(echo "${versions_raw}" | _parse_apt_candidates || true)
-        fi
-
-        # Clean up temp image regardless of outcome
-        if [[ -n "${temp_image}" ]]; then
-            docker image rm "${temp_image}" >/dev/null 2>&1 || true
-        fi
-
-        # Verify all packages resolved to a final release after the quick or fallback path
-        local all_found=true
-        for package in "${package_names[@]}"; do
-            if [[ -z "${apt_versions["${package}"]:-}" ]]; then
-                warn "Could not resolve version for '${package}', skipping section ${section}"
-                all_found=false
-                break
-            fi
-            if is_prerelease "${apt_versions[${package}]}"; then
-                warn "Candidate '${package}=${apt_versions[${package}]}' is a pre-release, skipping section ${section}"
-                all_found=false
-                break
-            fi
-        done
-        [[ "${all_found}" == "true" ]] || continue
-
-        # Update each package version in-place
-        for package in "${package_names[@]}"; do
-            local old_version
-            old_version=$(grep -oP "^\\s*${package//./\\.}=\"\\K[^\"]*" "${dockerfile}" | head -1 || true)
-            sed -i "s|${package}=\"[^\"]*\"|${package}=\"${apt_versions[${package}]}\"|g" "${dockerfile}"
-            if [[ "${old_version}" != "${apt_versions[${package}]}" ]]; then
-                record_update "Sandbox ${label,,} package ${package}: ${old_version} → ${apt_versions[${package}]}"
-                changed "${package}: ${old_version} → ${apt_versions[${package}]}"
-            fi
-        done
-    done
+    local before output status=0 line package version old
+    before=$(<"${SANDBOX_DOCKERFILE}")
+    output=$("${AI_SANDBOX_DIR}/sandbox.sh" update-versions --project-only --packages-only 2>&1) || status=$?
+    if [[ "${status}" -ne 0 ]]; then
+        echo "${output}" >&2
+        return "${status}"
+    fi
+    while IFS= read -r line; do
+        [[ "${line}" =~ ^[[:space:]]+([a-z0-9.+-]+)\ →\ (.+)$ ]] || continue
+        package="${BASH_REMATCH[1]}"
+        version="${BASH_REMATCH[2]}"
+        old=$(grep -oP "^\s+\Q${package}\E=\"\K[^\"]+" <<< "${before}" || true)
+        changed "${package}: ${old} → ${version}"
+        record_update "Sandbox debian package ${package}: ${old} → ${version}"
+    done <<< "${output}"
 }
 
 # ── 10. GitHub Actions ────────────────────────────────────────────────────────
@@ -2490,10 +2307,8 @@ run_section "Playwright update failed, continuing..." update_playwright
 run_section "Android cmdline-tools update failed, continuing..." update_android_cmdline_tools
 # Before the Debian sync and apt section below: both read the ai-sandbox base's Debian release.
 run_section "ai-sandbox update failed, continuing..." update_ai_sandbox
-# Before the apt section below: it resolves package candidates against the Dockerfile's CURRENT
-# base image, so the base itself must already be at its target version by that point.
 run_section "sandbox Debian sync failed, continuing..." update_sandbox_base
-run_section "Debian packages update failed for ${SANDBOX_DOCKERFILE}, continuing..." update_apt_packages "${SANDBOX_DOCKERFILE}" "DEBIAN"
+run_section "Debian packages update failed for ${SANDBOX_DOCKERFILE}, continuing..." update_sandbox_packages
 
 run_section "GitHub Actions update failed, continuing..." update_github_actions
 run_section "Linter image update failed, continuing..." update_lint_images
