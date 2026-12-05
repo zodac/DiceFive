@@ -235,7 +235,7 @@ private fun TotalsButton(
     // them moves it on.
     val tutorial = LocalTutorialGuide.current
     val opens = enabled && (tutorial == null || tutorial.opensTotals)
-    val toggle = {
+    val toggle: () -> Unit = {
         // Before the toggle: a persistent tooltip's show() only returns once it's dismissed.
         tutorial?.onTotalsOpened()
         scope.launch { tooltipState.toggle() }

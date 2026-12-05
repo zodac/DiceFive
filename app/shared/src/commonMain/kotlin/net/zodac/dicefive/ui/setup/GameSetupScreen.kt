@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -24,8 +27,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -38,7 +44,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -46,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.drop
 import net.zodac.dicefive.game.ScoreCalculator
 import net.zodac.dicefive.model.Difficulty
 import net.zodac.dicefive.model.GameMode
@@ -278,6 +284,7 @@ private fun PlayerCards(
                 onColourChange = { colour -> form.setPlayerColour(slot.slot, colour) },
                 onTypeChange = { type -> form.setPlayerType(slot.slot, type) },
                 onNameChange = { name -> form.setPlayerName(slot.slot, name) },
+                acceptName = form::acceptedPlayerName,
                 onDifficultyChange = { difficulty -> form.setPlayerDifficulty(slot.slot, difficulty) },
             )
         }
@@ -414,6 +421,7 @@ private fun PlayerRow(
     onColourChange: (PlayerColour) -> Unit,
     onTypeChange: (PlayerType) -> Unit,
     onNameChange: (String) -> Unit,
+    acceptName: (String) -> String,
     onDifficultyChange: (Difficulty) -> Unit,
 ) {
     // The name (or difficulty) and the User/CPU switch share a row at the normal font size. At a larger one
@@ -432,6 +440,7 @@ private fun PlayerRow(
                 PlayerType.HUMAN -> CompactNameField(
                     value = slot.name,
                     onValueChange = onNameChange,
+                    accept = acceptName,
                     isError = isNameDuplicate,
                     placeholder = defaultName,
                     // The field has no visible label (its value names the row), so a screen reader is
@@ -506,35 +515,73 @@ private fun PlayerRow(
  * A single-line name field shrunk close to [DifficultySelector]'s own height so toggling User/CPU
  * doesn't resize the whole row - the public `OutlinedTextField` composable enforces a 56dp minimum
  * height that isn't reachable through its own modifier/parameters, so this builds the same look
- * from [BasicTextField] plus [OutlinedTextFieldDefaults.DecorationBox], which takes an explicit
- * [contentPadding][OutlinedTextFieldDefaults.contentPadding] instead.
+ * from [BasicTextField] plus [OutlinedTextFieldDefaults.decorator], which takes an explicit
+ * [contentPadding][OutlinedTextFieldDefaults.contentPaddingWithoutLabel] instead.
+ *
+ * The field keeps its own text, which [value] sets whenever it changes from outside (a restored name, or one cut to a
+ * new player count), and each edit goes to [onValueChange] as [accept] keeps it, so the field never shows more than
+ * the form will keep.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CompactNameField(
     value: String,
     onValueChange: (String) -> Unit,
+    accept: (String) -> String,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
     placeholder: String = "",
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val colors = OutlinedTextFieldDefaults.colors()
+    val state = rememberTextFieldState(value)
+    val currentAccept by rememberUpdatedState(accept)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    // Each text sent up, until [value] catches up with it: [value] lags the field by a frame or more, so a value still
+    // on its way back is an echo of an earlier edit, never a reason to put that text back.
+    val sentUp = remember { ArrayDeque<String>() }
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.drop(1).collect { text ->
+            sentUp.addLast(text)
+            currentOnValueChange(text)
+        }
+    }
+    LaunchedEffect(value) {
+        val echo = sentUp.indexOf(value)
+        if (echo >= 0) {
+            repeat(echo + 1) { val _ = sentUp.removeFirst() }
+        } else {
+            sentUp.clear()
+            if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = state,
+        // An edit the form would cut (past the width, or a character it drops) is cut here too; one it would keep whole
+        // is left alone, cursor and all.
+        inputTransformation = remember {
+            InputTransformation {
+                val typed = asCharSequence().toString()
+                val kept = currentAccept(typed)
+                when (kept) {
+                    typed -> Unit
+                    originalText.toString() -> revertAllChanges()
+                    else -> replace(0, length, kept)
+                }
+            }
+        },
         modifier = modifier.onFocusChanged { focusState ->
             // Trimmed only once the player has moved on, not on every keystroke - trimming a
             // trailing space the instant it's typed would make it impossible to type a second
             // word, and leading/trailing whitespace can't matter until the value is final anyway.
             if (!focusState.isFocused) {
-                val trimmed = value.trim()
-                if (trimmed != value) onValueChange(trimmed)
+                val text = state.text.toString()
+                val trimmed = text.trim()
+                if (trimmed != text) state.setTextAndPlaceCursorAtEnd(trimmed)
             }
         },
         // Content: a name typed in a right-to-left script runs and aligns that way, whatever the app's own language.
         textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface, textDirection = TextDirection.Content),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         // Names read as Capitalized Words, not lowercase - and this keeps the keyboard's own
         // shift state in sync with that after the field is cleared back to empty, which a plain
         // default keyboard doesn't do on its own (it just keeps whatever case the last edit left
@@ -542,20 +589,18 @@ private fun CompactNameField(
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         interactionSource = interactionSource,
-    ) { innerTextField ->
-        OutlinedTextFieldDefaults.DecorationBox(
-            value = value,
-            innerTextField = innerTextField,
+        decorator = OutlinedTextFieldDefaults.decorator(
+            state = state,
             enabled = true,
-            singleLine = true,
-            isError = isError,
-            visualTransformation = VisualTransformation.None,
-            placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium) },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            outputTransformation = null,
             interactionSource = interactionSource,
+            isError = isError,
+            placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium) },
             colors = colors,
-            contentPadding = OutlinedTextFieldDefaults.contentPadding(top = 6.dp, bottom = 6.dp),
-        )
-    }
+            contentPadding = OutlinedTextFieldDefaults.contentPaddingWithoutLabel(top = 6.dp, bottom = 6.dp),
+        ),
+    )
 }
 
 /**

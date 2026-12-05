@@ -665,7 +665,7 @@ class GameEngineTest {
         // Without odds the dice come out exactly as they always have, none golden.
         val plain = GameEngine.rollDice(GameEngine.newGame(onePlayer), Random(7))
         assertTrue(plain.dice.none { it.isGolden })
-        assertEquals(Random(7).let { random -> List(5) { random.nextInt(1, 7) } }, plain.dice.map { it.value })
+        assertEquals<List<Int>>(Random(7).let { random -> List(5) { random.nextInt(1, 7) } }, plain.dice.map { it.value })
 
         val random = Random(3)
         var golden = 0

@@ -46,7 +46,7 @@ class BadgeLabelFitTest : UiTest() {
     private fun layoutOf(text: String): TextLayoutResult {
         val node = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         return layouts.single()
     }
 

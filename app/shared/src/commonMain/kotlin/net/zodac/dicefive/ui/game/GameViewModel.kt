@@ -966,7 +966,9 @@ class GameViewModel(
         if (state.players.none { it.type == PlayerType.AI && it.difficulty == Difficulty.HARD }) return
         viewModelScope.launch(aiDispatcher) {
             AiTurnPlayer.prepareHard(state.gameMode, state.extendedScores)
-            if (state.gameMode.playsByPerfectPlayTable(state.extendedScores)) standardPerfectPlay?.invoke()
+            if (state.gameMode.playsByPerfectPlayTable(state.extendedScores)) {
+                val _ = standardPerfectPlay?.invoke()
+            }
         }
     }
 

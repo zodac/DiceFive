@@ -367,7 +367,7 @@ class AchievementsTextTest : UiTest() {
 
     private fun titleLayout(text: String): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(text).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
+        val _ = compose.onNodeWithText(text).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
         return results.first()
     }
 

@@ -201,9 +201,11 @@ class GameSetupForm {
      * [maxPlayerNameLength]).
      */
     fun setPlayerName(slot: Int, name: String) {
-        val cap = maxPlayerNameLength(_setup.value.playerCount)
-        updateSlot(slot) { it.copy(name = sanitizePlayerName(name).takeNameWidth(cap)) }
+        updateSlot(slot) { it.copy(name = acceptedPlayerName(name)) }
     }
+
+    /** [name] as [setPlayerName] keeps it: sanitised and cut to the width the form's player count allows. */
+    fun acceptedPlayerName(name: String): String = sanitizePlayerName(name).takeNameWidth(maxPlayerNameLength(_setup.value.playerCount))
 
     /**
      * Gives [slot] the colour, and its old one to whichever slot held it - every slot, shown or not, so

@@ -78,7 +78,7 @@ open class TextFitTest : UiTest() {
         val nodes = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()
         return nodes.flatMap { node ->
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
             layouts.mapNotNull { layout ->
                 val text = layout.layoutInput.text.text
                 val broken = (0 until layout.lineCount - 1).any { line ->
@@ -98,7 +98,7 @@ open class TextFitTest : UiTest() {
         }.filter { SemanticsActions.GetTextLayoutResult in it.config }
         return labels.flatMap { node ->
             val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
             // Wider than the space it was drawn in (clipped), or ellipsised. The layout's own overflow flags aren't
             // used: a tab measures its label more than once, and they came back set for labels that fit.
             layouts.filter { layout ->

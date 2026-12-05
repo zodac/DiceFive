@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.AnnotatedString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import net.zodac.dicefive.ui.common.ChoicePicker
@@ -152,6 +154,18 @@ class ChoicePickerTest : UiTest() {
         compose.onNodeWithText("Done").assertIsEnabled()
         compose.onNodeWithContentDescription("Back").assertExists()
         assertEquals(15, custom)
+        // Any script's digits are taken and read as the number they are; anything else is dropped.
+        compose.onNodeWithContentDescription("Custom time").performTextReplacement("٣a٠")
+        compose.onNodeWithContentDescription("Custom time").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("٣٠")))
+        assertEquals(30, custom)
+        // Nothing usable (only zeros) leaves the field blank, and the label back in use.
+        compose.onNodeWithContentDescription("Custom time").performTextReplacement("00")
+        compose.onNodeWithContentDescription("Custom time").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        assertEquals(null, custom)
+        // No more digits than it allows.
+        compose.onNodeWithContentDescription("Custom time").performTextInput("12345")
+        compose.waitForIdle()
+        assertEquals(123, custom)
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Done").assertDoesNotExist()
     }

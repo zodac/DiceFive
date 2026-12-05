@@ -49,6 +49,9 @@ private val SCREEN = TestScreen(360, 800)
 private val LIST_WIDTH = 300.dp
 private val LIST_HEIGHT = 600.dp
 
+/** Long enough still that a let-go carries no speed. */
+private const val FLING_STOP_MILLIS = 200L
+
 /** Holding and pulling a scrollbar's thumb: what it scrolls follows it, and only the thumb takes the touch. */
 class ScrollbarDragTest : UiTest() {
 
@@ -78,6 +81,9 @@ class ScrollbarDragTest : UiTest() {
         onRoot().performTouchInput {
             down(Offset(xDp.dp.toPx(), yDp.dp.toPx()))
             moveBy(Offset(0f, pullDp.dp.toPx()))
+            // Held still before letting go, so a list's own drag ends there rather than flinging on (Compose 1.13 flings a
+            // pull made in no time at all).
+            advanceEventTime(FLING_STOP_MILLIS)
             up()
         }
         waitForIdle()

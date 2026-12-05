@@ -77,9 +77,8 @@ palette per M3's mapping. That's what makes `primary`/`onPrimary` and the other 
     would be a second accent. For gold as a background, copy an existing use (a filled button, the unlock banner).
 - **Fixed non-role colours only where M3 has no role**: the board palette, `PlayerColour`, the mode colours ("Mode
     colours"), and the Leaderboard's `Silver` and `Bronze` (1st reuses `primary`). Never use one to dodge picking the right existing role.
-- **M3 Expressive is deferred.** `MaterialExpressiveTheme` is internal in material3 1.4.x. The public API (with
-    `MotionScheme` and `ButtonGroup`) is only in the 1.5.0 pre-releases, and alpha libraries stay out of releases.
-    Revisit when 1.5.0 is stable.
+- **M3 Expressive is deferred.** `MaterialExpressiveTheme` (with `MotionScheme` and `ButtonGroup`) is public from
+    material3 1.5.0, which the app is on, but the app doesn't use it yet. Adopting it is a design change of its own.
 
 ## Shared chrome (`ui/common/`)
 

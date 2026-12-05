@@ -259,7 +259,7 @@ class UnlockAllStylesButtonTest : UiTest() {
     private fun assertTitleCentredOnOneLine(case: String) {
         val title = compose.onNode(hasText("Styles") and isHeading()).fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
-        title.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = title.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         assertEquals(1, layouts.single().lineCount, case)
         val screenCentre = compose.onRoot().fetchSemanticsNode().boundsInRoot.center.x
         assertTrue(abs(title.boundsInRoot.center.x - screenCentre) <= 2f, "$case: the title is off-centre")

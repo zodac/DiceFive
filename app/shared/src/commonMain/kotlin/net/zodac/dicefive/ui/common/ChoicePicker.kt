@@ -29,10 +29,13 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,12 +78,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.flow.drop
 import net.zodac.dicefive.resources.Res
 import net.zodac.dicefive.resources.common_cancel
 import net.zodac.dicefive.resources.common_done
@@ -512,35 +516,44 @@ private fun ModifierNumberFieldRow(field: ModifierNumberField, enabled: Boolean,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ModifierCustomValueField(custom: ModifierCustomValue, labelTaps: Int, onInvalidChange: (Boolean) -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
-    var text by rememberSaveable { mutableStateOf(custom.text) }
+    val state = rememberTextFieldState(custom.text)
+    val currentCustom by rememberUpdatedState(custom)
     // Choosing a label (or the caller going back to one) empties the field; it is the value in use or it is blank.
-    LaunchedEffect(custom.active, labelTaps) { if (!custom.active && text.isNotEmpty()) text = "" }
+    LaunchedEffect(custom.active, labelTaps) { if (!custom.active && state.text.isNotEmpty()) state.clearText() }
+    // Each edit the player makes is passed on; the field emptied for a label isn't, as the label is the value then.
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.drop(1).collect { digits ->
+            val number = digits.map { it.digitToInt() }.joinToString("").toIntOrNull()
+            // Under the least, it stays as typed and marked, and what was in use stays in use: nothing is taken from it.
+            if ((number == null && currentCustom.active) || (number != null && number >= currentCustom.min)) currentCustom.onValueChange(number)
+        }
+    }
     // The value is set like the preset buttons' labels beside it; only the hint is smaller.
     val valueStyle = MaterialTheme.typography.labelLarge.copy(fontFamily = SoraFontFamily, fontWeight = FontWeight.Bold, color = LocalContentColor.current)
     val interactionSource = remember { MutableInteractionSource() }
     // Under the least a value can be: in use as the least, shown as typed, and marked.
-    val belowMin = text.map { it.digitToInt() }.joinToString("").toIntOrNull()?.let { it < custom.min } == true
+    val belowMin = state.text.map { it.digitToInt() }.joinToString("").toIntOrNull()?.let { it < custom.min } == true
     // Told up so the picker can stay open while it is, and not once this field has gone (its modifier switched off).
     val currentOnInvalidChange by rememberUpdatedState(onInvalidChange)
     LaunchedEffect(belowMin) { currentOnInvalidChange(belowMin) }
     DisposableEffect(Unit) { onDispose { currentOnInvalidChange(false) } }
     // Built on the basic field so it can be as tall as the preset buttons beside it (an outlined field is 56dp at least).
     BasicTextField(
-        value = text,
-        onValueChange = { typed ->
-            // Any script's digits are taken, and read as the number they are.
-            val digits = typed.filter { it.isDigit() }.take(custom.maxDigits)
-            val number = digits.map { it.digitToInt() }.joinToString("").toIntOrNull()?.takeIf { it > 0 }
-            // Nothing usable typed (blank, or only zeros): the field is blank and the caller is back on a label.
-            text = if (number == null) "" else digits
-            // Under the least, it stays as typed and marked, and what was in use stays in use: nothing is taken from it.
-            if (number == null || number >= custom.min) custom.onValueChange(number)
+        state = state,
+        inputTransformation = remember {
+            InputTransformation {
+                // Any script's digits are taken, and read as the number they are.
+                val typed = asCharSequence().toString()
+                val digits = typed.filter { it.isDigit() }.take(currentCustom.maxDigits)
+                // Nothing usable typed (blank, or only zeros): the field is blank and the caller is back on a label.
+                val kept = if (digits.map { it.digitToInt() }.joinToString("").toIntOrNull()?.takeIf { it > 0 } == null) "" else digits
+                if (kept != typed) replace(0, length, kept)
+            }
         },
         enabled = enabled,
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = valueStyle,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -551,21 +564,17 @@ private fun ModifierCustomValueField(custom: ModifierCustomValue, labelTaps: Int
                 contentDescription = custom.label
                 if (belowMin) error(custom.belowMinMessage)
             },
-        decorationBox = { innerTextField ->
-            OutlinedTextFieldDefaults.DecorationBox(
-                value = text,
-                innerTextField = innerTextField,
-                enabled = enabled,
-                singleLine = true,
-                isError = belowMin,
-                visualTransformation = VisualTransformation.None,
-                interactionSource = interactionSource,
-                
-                suffix = { if (text.isNotEmpty()) Text(custom.unit, style = valueStyle) },
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                container = { OutlinedTextFieldDefaults.Container(enabled = enabled, isError = belowMin, interactionSource = interactionSource) },
-            )
-        },
+        decorator = OutlinedTextFieldDefaults.decorator(
+            state = state,
+            enabled = enabled,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            outputTransformation = null,
+            interactionSource = interactionSource,
+            isError = belowMin,
+            suffix = { if (state.text.isNotEmpty()) Text(custom.unit, style = valueStyle) },
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            container = { OutlinedTextFieldDefaults.Container(enabled = enabled, isError = belowMin, interactionSource = interactionSource) },
+        ),
     )
 }
 

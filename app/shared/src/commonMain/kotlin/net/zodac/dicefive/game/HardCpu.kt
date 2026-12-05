@@ -83,9 +83,9 @@ internal object HardCpu : CpuStrategy {
     /** Builds what decisions in [mode] (with the Extended Scores boxes, if [extendedScores]) need - see [AiTurnPlayer.prepareHard]. */
     fun prepare(mode: GameMode, extendedScores: Boolean) {
         val card = Card(mode, extendedScores)
-        ROLL_SPACES.getValue(mode).value
-        HAND_SCORING.getValue(card).value
-        CATEGORY_BASELINES.getValue(card).value
+        val _ = ROLL_SPACES.getValue(mode).value
+        val _ = HAND_SCORING.getValue(card).value
+        val _ = CATEGORY_BASELINES.getValue(card).value
     }
 
     /** The most rerolls Hard plans over at once - see [chooseHolds]. */
