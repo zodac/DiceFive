@@ -8,6 +8,8 @@
 # A file that changed since RELEASED.md was taken holds notes for the next release, and is left alone.
 # RELEASE_NOTES_FILE overrides the file (for tests).
 set -euo pipefail
+# A failure reading the notes stops it from inside a command substitution too.
+shopt -s inherit_errexit
 
 notes_file="${RELEASE_NOTES_FILE:-RELEASE_NOTES.md}"
 

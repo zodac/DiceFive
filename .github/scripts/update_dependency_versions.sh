@@ -126,8 +126,8 @@
 # condition while `set -e` is active - is exactly what SC2310 flags, so disable it file-wide here.
 # `set -e` is kept on purpose: it still aborts on unexpected failures inside the apply sections.
 # For the same reason a lookup read through a command substitution may fail: its empty output means "nothing
-# found", which is what SC2312 (the masked return value) flags.
-# shellcheck disable=SC2310,SC2312
+# found", which is what SC2312 (the masked return value) and SC2311 (`set -e` off in a function called there) flag.
+# shellcheck disable=SC2310,SC2311,SC2312
 set -euo pipefail
 
 SANDBOX_DOCKERFILE="./ai-sandbox-configuration/Dockerfile"

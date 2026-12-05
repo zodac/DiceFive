@@ -16,7 +16,7 @@
 # Requirements: git, with the before commit fetched; curl; grep; sed; date
 # ------------------------------------------------------------------------------
 # A date read from the live page or git may come back empty, which falls through to the next source.
-# shellcheck disable=SC2310,SC2312
+# shellcheck disable=SC2310,SC2311,SC2312
 set -euo pipefail
 
 policy="${1:?usage: $0 <policy file> <before sha, or empty> <live page URL>}"

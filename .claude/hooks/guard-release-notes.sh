@@ -30,6 +30,7 @@
 # Needs jq to read the payload (the sandbox's setup step warns if it's missing). Without it, a file
 # edit whose payload mentions the file still asks, and shell commands go unchecked.
 set -euo pipefail
+shopt -s inherit_errexit
 
 payload="$(cat)"
 target="RELEASE_NOTES.md"

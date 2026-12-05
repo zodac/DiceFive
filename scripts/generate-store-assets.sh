@@ -14,6 +14,8 @@
 # `wants` is a predicate, only ever a condition.
 # shellcheck disable=SC2310
 set -euo pipefail
+# A caption that can't be read stops the run from inside a command substitution too.
+shopt -s inherit_errexit
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT}"
@@ -49,9 +51,11 @@ if ! git check-ignore -q assets/probe.png; then
 fi
 # The listing's hand-written full description is the one tracked file there.
 TRACKED_IN_ASSETS="assets/full-description.txt"
-if git ls-files assets | grep -qvxF "${TRACKED_IN_ASSETS}"; then
+tracked="$(git ls-files assets)"
+stray="$(grep -vxF "${TRACKED_IN_ASSETS}" <<< "${tracked}" || true)"
+if [[ -n "${stray}" ]]; then
     echo "Generated files under assets/ are tracked by git - remove them from the index (git rm --cached) first:" >&2
-    git ls-files assets | grep -vxF "${TRACKED_IN_ASSETS}" >&2
+    echo "${stray}" >&2
     exit 1
 fi
 

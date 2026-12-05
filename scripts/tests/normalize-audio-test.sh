@@ -2,7 +2,7 @@
 # Tests for scripts/normalize-audio.sh: the app's copy of every clip in app/audio/ exists, keeps its source's
 # length (the shake window is timed to the clips), and peaks near the target level. Needs ffmpeg and python3. Run from anywhere: scripts/tests/normalize-audio-test.sh
 # Each command substitution is a check's subject: a command that fails gives the wrong output, which fails the check.
-# shellcheck disable=SC2312
+# shellcheck disable=SC2311,SC2312
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
