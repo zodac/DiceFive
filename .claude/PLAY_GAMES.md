@@ -153,6 +153,12 @@ Always on while signed in, with no switch and no prompt. Every sync merges; noth
 - **An app switch with nothing to do makes no calls**, as even an empty sync reads the save from the service. Coming back
     under 60 seconds after a sync doesn't read it, so another device's progress can take that long to arrive here, or until
     this device's next sync. The wait is on the wall clock: a monotonic one stops while the phone sleeps.
+- **Offline still saves.** The app has no network access of its own (the play manifest removes `INTERNET` and
+    `ACCESS_NETWORK_STATE`), so every call goes to Play Services on the device, which answers offline: the achievements
+    load from its cache (`load(false)`), and the snapshot opens and commits locally, with Play Services uploading the
+    commit once the device is back online. So the sync on leaving counts as done offline too, and its save outlives an
+    uninstall, as it's Play Services' and not the app's. A roll made offline can't be taken back by uninstalling and
+    reinstalling: the next sign-in restores it (`furtherOn` keeps the game with more rolls).
 
 ## Settings card
 
