@@ -79,6 +79,7 @@ fun MenuScreen(
     modifier: Modifier = Modifier,
     logoStyles: LogoStyles? = LogoStyles(DiceStyles.default, DiceCupStyles.default),
     onDiceTap: () -> Unit = {},
+    debugBuild: Boolean = false,
 ) {
     // The menu alone has its backdrop's dice drifting about; every other screen keeps them still.
     BrandBackdrop(modifier = modifier, driftingDice = true) {
@@ -94,6 +95,8 @@ fun MenuScreen(
                     pupilsFollowDevice = true,
                     // Tapping the cup itself shakes it, as in a game.
                     shakeCupOnTap = true,
+                    // A debug build's "(d)" past the wordmark, so it's never mistaken for the release.
+                    debugMark = debugBuild,
                     onDiceTap = onDiceTap,
                 )
             }

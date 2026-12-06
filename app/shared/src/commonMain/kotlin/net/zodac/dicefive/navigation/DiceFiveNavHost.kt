@@ -130,6 +130,7 @@ private fun NavGraphBuilder.pages(navController: NavHostController, container: A
                 onSettings = { navigate(Screen.SETTINGS) },
                 logoStyles = logoStyles,
                 onDiceTap = menuViewModel::onDiceTapped,
+                debugBuild = container.buildInfo.isDebug,
             )
         }
     }

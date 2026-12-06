@@ -388,6 +388,9 @@ a copy of the launcher icon.
     - Every cup is drawn at the same scale per grid unit, hanging from one top line. Standing on a shared base hid squat
         cups.
 - Keep the "DiceFive" text: `MainActivitySmokeTest` asserts on it.
+- **A debug build's menu adds a small "(d)"** (`debugMark`) past the wordmark's end, its feet level with the
+    wordmark's. It takes no layout space, so the wordmark stays centred, and TalkBack doesn't read it
+    (`AppLogoDebugMarkTest`).
 - **Tapping the cup shakes it** (`shakeCupOnTap`, the menu only): the same `CupCanvas` shake, ending upright, with no
     sound and no reward.
     - The hit area is the logo's `detectTapGestures` plus `isOnLogoCup`'s rectangle.

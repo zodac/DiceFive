@@ -25,7 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -33,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -219,6 +224,9 @@ internal val LOGO_DICE = listOf(
  * the dice it started on; a tap while they're still rolling is ignored. No ripple: at this size
  * (five dice sharing one row) a ripple reads as the whole logo flashing, not a considered tap
  * target, the same call [DiceCupPanel] makes for its cup.
+ *
+ * With [debugMark] (the main menu of a debug build only), a small "(d)" hangs off the wordmark's end, on its
+ * baseline. It takes no layout space, so the wordmark stays centred, and TalkBack doesn't read it.
  */
 @Composable
 fun AppLogo(
@@ -229,6 +237,7 @@ fun AppLogo(
     cupStyle: DiceCupStyle = DiceCupStyles.default,
     pupilsFollowDevice: Boolean = false,
     shakeCupOnTap: Boolean = false,
+    debugMark: Boolean = false,
     onDiceTap: () -> Unit = {},
 ) {
     // One DieMotion per die, only for a style with loose pupils and only where asked - kept for as
@@ -357,16 +366,61 @@ fun AppLogo(
             }
         }
 
-        Text(
-            text = stringResource(Res.string.app_name),
-            modifier = Modifier.padding(top = 16.dp),
-            style = MaterialTheme.typography.displayMedium,
-            fontFamily = SoraFontFamily,
-            fontSize = titleSize,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-        )
+        val wordmark = @Composable { wordmarkModifier: Modifier ->
+            Text(
+                text = stringResource(Res.string.app_name),
+                modifier = wordmarkModifier,
+                style = MaterialTheme.typography.displayMedium,
+                fontFamily = SoraFontFamily,
+                fontSize = titleSize,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (debugMark) {
+            val wordmarkSize = if (titleSize.isSpecified) titleSize else MaterialTheme.typography.displayMedium.fontSize
+            val markSize = wordmarkSize * DEBUG_MARK_SCALE
+            WordmarkWithMark(modifier = Modifier.padding(top = 16.dp), raise = markSize * DEBUG_MARK_DESCENT, wordmark = { wordmark(Modifier) }) {
+                Text(
+                    text = "(d)", // i18n: not translated - a debug-build marker
+                    modifier = Modifier.clearAndSetSemantics { testTag = DEBUG_MARK_TAG },
+                    fontFamily = SoraFontFamily,
+                    fontSize = markSize,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        } else {
+            wordmark(Modifier.padding(top = 16.dp))
+        }
+    }
+}
+
+/** Tags the debug build's "(d)" for tests; TalkBack is given nothing for it. */
+internal const val DEBUG_MARK_TAG = "logoDebugMark" // i18n: not translated - a test tag, not shown
+
+// The debug build's "(d)", against the wordmark's size, and the gap between them.
+private const val DEBUG_MARK_SCALE = 0.35f
+private val DEBUG_MARK_GAP = 3.dp
+
+// How far the parentheses reach below the baseline, against the mark's own size: the mark is raised by it, so
+// their feet are level with the wordmark's.
+private const val DEBUG_MARK_DESCENT = 0.16f
+
+/**
+ * Lays out [wordmark] at its own size and [mark] past its end, [mark]'s baseline [raise] above the wordmark's:
+ * [mark] adds nothing to the size, so the wordmark sits where it would alone.
+ */
+@Composable
+private fun WordmarkWithMark(modifier: Modifier, raise: TextUnit, wordmark: @Composable () -> Unit, mark: @Composable () -> Unit) {
+    Layout(contents = listOf(wordmark, mark), modifier = modifier) { (wordmarkMeasurables, markMeasurables), constraints ->
+        val word = wordmarkMeasurables.single().measure(constraints)
+        val tag = markMeasurables.single().measure(Constraints())
+        layout(word.width, word.height) {
+            word.placeRelative(0, 0)
+            tag.placeRelative(word.width + DEBUG_MARK_GAP.roundToPx(), word[FirstBaseline] - tag[FirstBaseline] - raise.roundToPx())
+        }
     }
 }
 
