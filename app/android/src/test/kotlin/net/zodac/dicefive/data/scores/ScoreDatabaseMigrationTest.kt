@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.test.runTest
+import net.zodac.dicefive.model.BoxTally
 import net.zodac.dicefive.model.GameMode
 import org.json.JSONArray
 import org.json.JSONObject
@@ -209,6 +210,32 @@ class ScoreDatabaseMigrationTest {
                 fiveOfAKindCount = 0, zeroedCategoryCount = 0, upperSectionTotal = 0, chanceScore = 0, threeOfAKindScore = 0, fourOfAKindScore = 0,
                 diceRolled = 137)))
             assertEquals(137, dao.playerRecords().single().modes.single().diceRolled)
+        } finally {
+            database.close()
+            SQLiteDatabase.deleteDatabase(file)
+        }
+    }
+
+    @Test
+    fun `version 6 opens as version 7 - every score kept - none with faces or boxes - and a new one adds its own`() = runTest {
+        createAt(6) {
+            execSQL(
+                "INSERT INTO scores (uuid, playerName, score, timestampEpochMillis, won, isPrimaryPlayer, fiveOfAKindCount, zeroedCategoryCount, " +
+                    "upperSectionTotal, chanceScore, threeOfAKindScore, fourOfAKindScore, gameModeId, playedUnmodified, playerKey, onLeaderboard, diceRolled) " +
+                    "VALUES (?, 'Sam', 150, 1000, 1, 1, 0, 0, 0, 0, 0, 0, ?, 1, 'sam', 1, 65)",
+                arrayOf<Any>(Uuid.random().toByteArray(), GameMode.STANDARD.id),
+            )
+        }
+        val database = Room.databaseBuilder<AppDatabase>(context, file.absolutePath).buildAppDatabase()
+        try {
+            val dao = database.scoreDao()
+            assertEquals(listOf(Triple(65, "", "")), dao.allScores().map { Triple(it.diceRolled, it.facesRolled, it.boxResults) })
+            dao.insertGame(listOf(ScoreEntry(playerName = "Sam", score = 200, timestampEpochMillis = 2_000L, won = false, isPrimaryPlayer = true,
+                fiveOfAKindCount = 0, zeroedCategoryCount = 0, upperSectionTotal = 0, chanceScore = 0, threeOfAKindScore = 0, fourOfAKindScore = 0,
+                facesRolled = "1 0 2 0 0 3", boxResults = "CHANCE:1:1")))
+            val tallies = dao.playerRecords().single().modeTallies.getValue(GameMode.STANDARD.id)
+            assertEquals(listOf(1, 0, 2, 0, 0, 3), tallies.faces)
+            assertEquals(mapOf("CHANCE" to BoxTally(1, 1)), tallies.boxes)
         } finally {
             database.close()
             SQLiteDatabase.deleteDatabase(file)

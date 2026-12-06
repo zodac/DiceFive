@@ -1266,6 +1266,37 @@
         <item quantity="many">لُعبت %1$d لعبة.</item>
         <item quantity="other">لُعبت %1$d لعبة.</item>
     </plurals>
+    <string name="stats_tab_games">الألعاب</string>
+    <string name="stats_tab_categories">الفئات</string>
+    <string name="stats_tab_dice">النرد</string>
+    <string name="stats_dice_empty">لا توجد أوجه نرد في %1$s بعد. تُحتسب الألعاب المنتهية بدءًا من هذا التحديث.</string>
+    <string name="stats_most_rolled">الأكثر ظهورًا: %1$s</string>
+    <string name="stats_spoken_most_rolled">%1$s. الأكثر ظهورًا %2$s.</string>
+    <string name="stats_dice_faces">أوجه النرد</string>
+    <string name="stats_dice_faces_six_sided">أوجه النرد (نرد سداسي الأوجه)</string>
+    <plurals name="stats_spoken_face">
+        <item quantity="zero">الوجه %2$s، عدد المرات: %1$d</item>
+        <item quantity="one">الوجه %2$s، عدد المرات: %1$d</item>
+        <item quantity="two">الوجه %2$s، عدد المرات: %1$d</item>
+        <item quantity="few">الوجه %2$s، عدد المرات: %1$d</item>
+        <item quantity="many">الوجه %2$s، عدد المرات: %1$d</item>
+        <item quantity="other">الوجه %2$s، عدد المرات: %1$d</item>
+    </plurals>
+    <string name="stats_spoken_faces">أوجه النرد: %1$s.</string>
+    <string name="stats_spoken_faces_six_sided">أوجه النرد السداسي: %1$s.</string>
+    <string name="stats_spoken_faces_most">الأكثر ظهورًا: %1$s.</string>
+    <string name="stats_spoken_faces_least">الأقل ظهورًا: %1$s.</string>
+    <string name="stats_categories_empty">لا توجد نتائج للفئات في %1$s بعد. تُحتسب الألعاب المنتهية بدءًا من هذا التحديث.</string>
+    <string name="stats_best_category">الأفضل: %1$s</string>
+    <string name="stats_spoken_best_category">%1$s. أفضل فئة %2$s.</string>
+    <string name="stats_category">الفئة</string>
+    <string name="stats_category_scored">المسجَّلة</string>
+    <string name="stats_category_rate">النسبة</string>
+    <string name="stats_category_scored_value">%1$d/%2$d</string>
+    <string name="stats_category_rate_value">%1$d٪</string>
+    <string name="stats_category_targets">الأهداف</string>
+    <string name="stats_spoken_category">%1$s: سُجّلت %2$d من %3$d، %4$d٪.</string>
+    <string name="stats_spoken_category_best">أفضل فئة.</string>
     <string name="achievements_title">الإنجازات</string>
     <string name="achievements_online_action">فتح %1$s</string>
     <string name="achievements_earned_count">%1$d من %2$d مكسوبة</string>

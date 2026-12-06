@@ -8,7 +8,9 @@ import kotlinx.coroutines.withContext
 import net.zodac.dicefive.game.LeaderboardTotals
 import net.zodac.dicefive.game.TieBreakStats
 import net.zodac.dicefive.game.nowEpochMillis
+import net.zodac.dicefive.model.BoxTally
 import net.zodac.dicefive.model.GameMode
+import net.zodac.dicefive.model.ScoreCategory
 import net.zodac.dicefive.model.playerNameKey
 
 /** How many leaderboard rows make up one page. Each page is read whole, so a read takes longer the more rows it finds. */
@@ -26,6 +28,10 @@ data class PlayerResult(
     val isPrimaryPlayer: Boolean,
     /** How many dice the player rolled in the game. */
     val diceRolled: Int = 0,
+    /** How many times each face landed on the dice they rolled, face 1's first. */
+    val facesRolled: List<Int> = emptyList(),
+    /** Each box on their card that was in play, and how it went. */
+    val boxes: Map<ScoreCategory, BoxTally> = emptyMap(),
 )
 
 /** The scores part of the cloud save: every row, and when each dismissed Statistics card was dismissed, by name. */
@@ -85,6 +91,8 @@ class ScoreRepository(
                     gameModeId = gameMode.id,
                     playedUnmodified = playedUnmodified,
                     diceRolled = result.diceRolled,
+                    facesRolled = encodeFaces(result.facesRolled),
+                    boxResults = encodeBoxes(result.boxes.mapKeys { (category, _) -> category.id }),
                 )
             },
         )
@@ -184,6 +192,8 @@ class ScoreRepository(
 
     private fun toPlayerStatistics(record: PlayerRecord): PlayerStatistics {
         val modes = record.modes
+        // Only six-sided dice's faces go together; a mode this build doesn't know has dice of no known sides.
+        val (sixSided, otherDice) = record.modeTallies.entries.partition { (id, _) -> GameMode.fromId(id)?.dieValues == SIX_SIDED }
         return PlayerStatistics(
             playerName = record.playerName,
             firstPlayedEpochMillis = modes.minOf { it.firstPlayedEpochMillis },
@@ -197,10 +207,14 @@ class ScoreRepository(
             fiveOfAKindCount = modes.sumOf { it.fiveOfAKindCount },
             diceRolled = modes.sumOf { it.diceRolled },
             soloGames = modes.sumOf { it.soloGames },
+            facesRolled = sixSided.fold(Tallies()) { sum, (_, tallies) -> sum + Tallies(faces = tallies.faces) }.faces,
+            facesLeaveOutOtherDice = otherDice.any { (_, tallies) -> tallies.faces.isNotEmpty() },
+            boxes = record.modeTallies.values.fold(Tallies()) { sum, tallies -> sum + Tallies(boxes = tallies.boxes) }.knownBoxes,
             // In mode order; a mode this build doesn't know still counts above, but has no row of its own.
             modes = GameMode.entries.mapNotNull { mode ->
                 modes.firstOrNull { it.gameModeId == mode.id }?.let { inMode ->
                     val modeStreaks = record.modeStreaks[mode.id] ?: WinStreaks()
+                    val tallies = record.modeTallies[mode.id] ?: Tallies()
                     ModeStatistics(
                         gameMode = mode,
                         gamesPlayed = inMode.gamesPlayed,
@@ -214,6 +228,8 @@ class ScoreRepository(
                         firstPlayedEpochMillis = inMode.firstPlayedEpochMillis,
                         currentWinStreak = modeStreaks.current,
                         bestWinStreak = modeStreaks.best,
+                        facesRolled = tallies.faces,
+                        boxes = tallies.knownBoxes,
                     )
                 }
             },

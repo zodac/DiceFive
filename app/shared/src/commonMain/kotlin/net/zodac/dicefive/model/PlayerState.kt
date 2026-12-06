@@ -58,6 +58,10 @@ data class PlayerState(
     /** How many dice this player has rolled so far this game: every roll's unheld dice, added up. Recorded with their score
      * ([net.zodac.dicefive.data.scores.ScoreEntry.diceRolled]) for Statistics. */
     val diceRolled: Int = 0,
+    /** How many times each face has landed on the dice this player rolled so far this game: face 1's count first, each
+     * face up to the highest seen (empty before a roll). Recorded with their score
+     * ([net.zodac.dicefive.data.scores.ScoreEntry.facesRolled]) for Statistics. */
+    val facesRolled: List<Int> = emptyList(),
     /** Whether this player has finished any round so far this game behind another player's total (a tie isn't behind). Saved
      * with the game, and taken back with an undo (see [net.zodac.dicefive.model.Achievement.FRONT_RUNNER]). */
     val wasBehindAfterARound: Boolean = false,

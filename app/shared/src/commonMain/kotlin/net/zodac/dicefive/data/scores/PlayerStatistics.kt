@@ -1,6 +1,8 @@
 package net.zodac.dicefive.data.scores
 
+import net.zodac.dicefive.model.BoxTally
 import net.zodac.dicefive.model.GameMode
+import net.zodac.dicefive.model.ScoreCategory
 
 /**
  * One player's stats - the Statistics screen's card. Its own numbers are every mode's games together (the Combined page);
@@ -26,6 +28,15 @@ data class PlayerStatistics(
     val soloGames: Int,
     /** The player's games in each mode, in [GameMode.entries] order; a mode never played is absent. */
     val modes: List<ModeStatistics> = emptyList(),
+    /**
+     * How many times each face has landed, face 1's first; empty with none counted. On the Combined page, only the
+     * six-sided dice's ([SIX_SIDED]): faces of other dice can't be put together with theirs.
+     */
+    val facesRolled: List<Int> = emptyList(),
+    /** Whether [facesRolled] leaves out dice the player rolled in a mode whose dice aren't [SIX_SIDED]. */
+    val facesLeaveOutOtherDice: Boolean = false,
+    /** How each box has gone, each box's games in every mode that has it put together, in [ScoreCategory] order. */
+    val boxes: Map<ScoreCategory, BoxTally> = emptyMap(),
 ) {
 
     /** [totalScore] over [gamesPlayed], rounded half up to a whole number; 0 for a player with no games. */
@@ -52,6 +63,8 @@ data class PlayerStatistics(
             diceRolled = inMode.diceRolled,
             soloGames = inMode.soloGames,
             modes = listOf(inMode),
+            facesRolled = inMode.facesRolled,
+            boxes = inMode.boxes,
         )
     }
 }
@@ -75,6 +88,10 @@ data class ModeStatistics(
     /** The win streaks of the mode's games alone. */
     val currentWinStreak: Int = 0,
     val bestWinStreak: Int = 0,
+    /** How many times each face has landed in the mode's games, face 1's first; empty with none counted. */
+    val facesRolled: List<Int> = emptyList(),
+    /** How each of the mode's boxes has gone, in [ScoreCategory] order; empty with none counted. */
+    val boxes: Map<ScoreCategory, BoxTally> = emptyMap(),
 ) {
 
     /** See [winRatePercent]. */
@@ -120,7 +137,12 @@ data class PlayerLatestName(val playerKey: String, val playerName: String)
 data class PlayerOutcome(val playerKey: String, val gameModeId: String, val won: Boolean, val timestampEpochMillis: Long)
 
 /** What [ScoreDao.playerRows] reads, every player's together. */
-data class PlayerRows(val names: List<PlayerLatestName>, val outcomes: List<PlayerOutcome>, val modeTotals: List<PlayerModeTotals>)
+data class PlayerRows(
+    val names: List<PlayerLatestName>,
+    val outcomes: List<PlayerOutcome>,
+    val modeTotals: List<PlayerModeTotals>,
+    val tallies: List<PlayerGameTallies> = emptyList(),
+)
 
 /**
  * Everything the Statistics screen needs about one player, as [ScoreDao.playerRecords] reads it: the spelling of their
@@ -134,7 +156,35 @@ data class PlayerRecord(
     val streaks: WinStreaks,
     /** The win streaks of each mode's games alone, by [ScoreEntry.gameModeId]; a mode with no game to beat anyone in is absent. */
     val modeStreaks: Map<String, WinStreaks>,
+    /** The faces and boxes of each mode's games, by [ScoreEntry.gameModeId]; a mode with none counted is absent. */
+    val modeTallies: Map<String, Tallies> = emptyMap(),
 )
+
+/** The faces a die can show that the Combined page's dice faces put together: a mode's dice must have these. */
+val SIX_SIDED: IntRange = 1..6
+
+/**
+ * A player's dice faces and box results over some games, added up: each face's count, face 1's first, and each box's
+ * results by its stored id (one this build doesn't know included).
+ */
+data class Tallies(val faces: List<Int> = emptyList(), val boxes: Map<String, BoxTally> = emptyMap()) {
+
+    operator fun plus(other: Tallies) = Tallies(
+        faces = List(maxOf(faces.size, other.faces.size)) { faces.getOrElse(it) { 0 } + other.faces.getOrElse(it) { 0 } },
+        boxes = (boxes.keys + other.boxes.keys).associateWith { id ->
+            (boxes[id] ?: BoxTally(0, 0)) + (other.boxes[id] ?: BoxTally(0, 0))
+        },
+    )
+
+    /** [boxes] of the boxes this build knows, in [ScoreCategory] order. */
+    val knownBoxes: Map<ScoreCategory, BoxTally>
+        get() = ScoreCategory.entries.mapNotNull { category -> boxes[category.id]?.let { category to it } }.toMap()
+}
+
+/** One game's faces and boxes, as stored - [ScoreDao.playerTallies]' row. */
+data class PlayerGameTallies(val playerKey: String, val gameModeId: String, val facesRolled: String, val boxResults: String) {
+    fun tallies() = Tallies(decodeFaces(facesRolled), decodeBoxes(boxResults))
+}
 
 /** A player's win streak as it stands, and their longest. */
 data class WinStreaks(val current: Int = 0, val best: Int = 0)

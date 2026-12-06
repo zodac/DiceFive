@@ -10,6 +10,7 @@ import net.zodac.dicefive.data.Stamped
 import net.zodac.dicefive.data.achievements.CloudAchievements
 import net.zodac.dicefive.data.scores.CloudScores
 import net.zodac.dicefive.data.settings.SettingValue
+import net.zodac.dicefive.model.GameMode
 import okio.Buffer
 import okio.GzipSink
 import okio.GzipSource
@@ -150,6 +151,7 @@ class CloudSaveCodecTest {
             cloudRow("", at = 1_790_000_000_000L, name = "Sam; \"the, dice\"", score = 1_575).copy(
                 uuid = Uuid.random(), won = true, isPrimaryPlayer = true, fiveOfAKindCount = 3, zeroedCategoryCount = 1, upperSectionTotal = 84,
                 chanceScore = 27, threeOfAKindScore = 24, fourOfAKindScore = 26, gameModeId = "tricolour", playedUnmodified = false, diceRolled = 141,
+                facesRolled = "23 19 30 21 24 24", boxResults = "ONES:1:1 REDS:0:1 RETIRED_BOX:2:3",
             ),
             cloudRow("", at = 1_790_000_000_500L, name = "Ada", score = 90).copy(uuid = Uuid.random(), won = false, isPrimaryPlayer = false),
             // Earlier than the row before: a device's own rows aren't in time order until they're merged.
@@ -159,6 +161,18 @@ class CloudSaveCodecTest {
         assertEquals(rows, read.scores.rows)
         assertEquals(rows.map { it.playerKey }, read.scores.rows.map { it.playerKey })
         assertEquals(rows.map { it.onLeaderboard }, read.scores.rows.map { it.onLeaderboard })
+    }
+
+    @Test
+    fun `a row written before faces and boxes were counted reads as none counted`() {
+        val row = cloudRow("", at = 1_790_000_000_000L, name = "Sam", score = 200).copy(
+            uuid = Uuid.random(), diceRolled = 141, facesRolled = "23 19 30 21 24 24", boxResults = "ONES:1:1",
+        )
+        val text = inflated(CloudSaveCodec.encode(CloudSave(scores = CloudScores(rows = listOf(row)))))
+        // The boxes packed against their card: the first card, its one box scored once.
+        assertTrue(",141,23 19 30 21 24 24,0.1\"" in text, text)
+        val older = text.replace(",23 19 30 21 24 24,0.1\"", "\"")
+        assertEquals(listOf(row.copy(facesRolled = "", boxResults = "")), CloudSaveCodec.decode(gzip(older))?.scores?.rows)
     }
 
     @Test
@@ -185,12 +199,14 @@ class CloudSaveCodecTest {
     }
 
     @Test
-    fun `a hundred thousand games fit the service - and inflate to what an app on version 1 can still read`() {
-        val rows = (1..100_000).map { index ->
+    fun `ninety thousand games fit the service - and inflate to what an app on version 1 can still read`() {
+        val rows = (1..90_000).map { index ->
             cloudRow("", at = 1_790_000_000_000L + index * 431_017L, name = "Player ${index % 4}", score = 90 + (index * 7919) % 330).copy(
                 uuid = Uuid.random(), won = index % 3 == 0, fiveOfAKindCount = index % 3, zeroedCategoryCount = (index * 31) % 6,
                 upperSectionTotal = 30 + (index * 17) % 70, chanceScore = 5 + (index * 13) % 25, threeOfAKindScore = (index * 11) % 25, fourOfAKindScore = (index * 3) % 25,
                 diceRolled = 100 + (index * 37) % 90,
+                facesRolled = List(6) { face -> 10 + (index * (face + 3)) % 15 }.joinToString(" "),
+                boxResults = GameMode.STANDARD.categories.withIndex().joinToString(" ") { (box, category) -> "${category.id}:${(index * (box + 7)) % 2}:1" },
             )
         }
         val bytes = CloudSaveCodec.encode(CloudSave(scores = CloudScores(rows = rows)))

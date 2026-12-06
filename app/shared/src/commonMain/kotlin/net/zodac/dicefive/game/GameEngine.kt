@@ -15,6 +15,7 @@ import net.zodac.dicefive.model.ScoreCategory
 import net.zodac.dicefive.model.TurnPhase
 import net.zodac.dicefive.model.TurnTimer
 import net.zodac.dicefive.model.UnluckyDice
+import net.zodac.dicefive.model.addFaces
 import net.zodac.dicefive.model.duplicateHumanNameSlots
 
 /**
@@ -101,8 +102,13 @@ object GameEngine {
                 die.copy(value = value, colour = colour, isUnlucky = false, isGolden = goldenOneIn != null && random.nextInt(goldenOneIn) == 0)
             }
         }.let { dice -> state.unluckyDice?.let { curse(dice, state.dice, it, random) } ?: dice }
+        val landed = newDice.filterIndexed { index, _ -> !state.dice[index].isHeld }.map { it.value }
         val players = state.players.mapIndexed { index, player ->
-            if (index == state.currentPlayerIndex) player.copy(rollCount = player.rollCount + 1, diceRolled = player.diceRolled + state.dice.count { !it.isHeld }) else player
+            if (index == state.currentPlayerIndex) {
+                player.copy(rollCount = player.rollCount + 1, diceRolled = player.diceRolled + landed.size, facesRolled = addFaces(player.facesRolled, landed))
+            } else {
+                player
+            }
         }
         return state.copy(
             players = players,

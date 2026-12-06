@@ -133,7 +133,9 @@ Always on while signed in, with no switch and no prompt. Every sync merges; noth
 - **Versions.** Fields are only added within a `version`. An app reads a newer version's known fields but never writes
     over it (`CloudSave.writableHere`). A corrupt save is replaced by this device's.
 - **Format.** Version 2 packs the scores: `names` and `modes` hold each value once, and `table` is one string of rows
-    (`CloudSaveCodec.encodeScores`). About 100,000 rows fit in the service's 3 MB, at 27-30 bytes a row. Version 1's `rows`,
+    (`CloudSaveCodec.encodeScores`). Each row's box results are packed against `cards`, each card layout once
+    (`packBoxes`), and empty fields at a row's end are left out. About 90,000 rows fit in the service's 3 MB, at about
+    30 bytes a row with faces and boxes (27-30 before they were counted). Version 1's `rows`,
     an object per row, are still read; an app on version 1 finds none in a version 2 save, takes the rest, and never writes
     over it, so that device's scores stop syncing until it updates.
 - **Size.** A save inflating past `MAX_INFLATED_BYTES` (32 MiB), or too large for the device's memory, is

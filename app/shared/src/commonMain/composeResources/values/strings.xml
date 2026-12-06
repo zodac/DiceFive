@@ -1443,6 +1443,52 @@
         <item quantity="one">%1$d game played.</item>
         <item quantity="other">%1$d games played.</item>
     </plurals>
+    <!-- The tabs at the top of the Statistics screen: each player's games, how each player's scorecard boxes have gone, and the faces their dice showed. -->
+    <string name="stats_tab_games">Games</string>
+    <string name="stats_tab_categories">Categories</string>
+    <string name="stats_tab_dice">Dice</string>
+    <!-- The Dice tab, on a page with no dice faces yet (%1$s is the page's name). -->
+    <string name="stats_dice_empty">No dice faces in %1$s yet. They are counted for games finished from this update on.</string>
+    <!-- A Dice card's header: %1$s is the face rolled most often, or a list of the faces tied for it. -->
+    <string name="stats_most_rolled">Most rolled: %1$s</string>
+    <!-- A Dice card read aloud: %1$s is the player's name, %2$s as in stats_most_rolled. -->
+    <string name="stats_spoken_most_rolled">%1$s. Most rolled %2$s.</string>
+    <!-- An opened card's dice faces: a bar per face with how many times it landed, the most rolled in gold. -->
+    <string name="stats_dice_faces">Dice faces</string>
+    <!-- The Combined page's heading when the player also rolled dice that aren't six-sided (D20), which it leaves out. -->
+    <string name="stats_dice_faces_six_sided">Dice faces (six-sided dice)</string>
+    <!-- Spoken, one per face, joined into a list: %1$d is how many times face %2$s landed. -->
+    <plurals name="stats_spoken_face">
+        <item quantity="one">%2$s rolled %1$d time</item>
+        <item quantity="other">%2$s rolled %1$d times</item>
+    </plurals>
+    <!-- %1$s is the list of stats_spoken_face. -->
+    <string name="stats_spoken_faces">Dice faces: %1$s.</string>
+    <string name="stats_spoken_faces_six_sided">Faces of six-sided dice: %1$s.</string>
+    <!-- %1$s is the face, or a list of the faces tied for it. -->
+    <string name="stats_spoken_faces_most">Most rolled: %1$s.</string>
+    <!-- Spoken after stats_spoken_faces_most: %1$s is the face rolled least often, or a list of the faces tied for it. -->
+    <string name="stats_spoken_faces_least">Least rolled: %1$s.</string>
+    <!-- The Categories tab, on a page with no box results yet (%1$s is the page's name). -->
+    <string name="stats_categories_empty">No category results in %1$s yet. They are counted for games finished from this update on.</string>
+    <!-- A Categories card's header: %1$s is the box scored for points in the largest share of its games. -->
+    <string name="stats_best_category">Best: %1$s</string>
+    <!-- A Categories card read aloud: %1$s is the player's name, %2$s the best box. -->
+    <string name="stats_spoken_best_category">%1$s. Best category %2$s.</string>
+    <!-- The Categories table's column headings: a box, how many of its games it scored points in, and that as a percentage. -->
+    <string name="stats_category">Category</string>
+    <string name="stats_category_scored">Scored</string>
+    <string name="stats_category_rate">Rate</string>
+    <!-- %1$d is how many times the box scored points, %2$d how many times it was filled. -->
+    <string name="stats_category_scored_value">%1$d/%2$d</string>
+    <!-- A whole percentage of the times the box scored points. -->
+    <string name="stats_category_rate_value">%1$d%</string>
+    <!-- Hit List's twelve targets together, as one row: they call different hands each game. -->
+    <string name="stats_category_targets">Targets</string>
+    <!-- A Categories table row read aloud: %1$s is the box, %2$d how many times it scored points, %3$d how many times it was filled, %4$d that as a percentage. -->
+    <string name="stats_spoken_category">%1$s: %2$d of %3$d scored, %4$d%.</string>
+    <!-- Spoken after stats_spoken_category for the best box. -->
+    <string name="stats_spoken_category_best">Best category.</string>
 
     <!-- Achievements (ui/achievements/*) -->
     <string name="achievements_title">Achievements</string>

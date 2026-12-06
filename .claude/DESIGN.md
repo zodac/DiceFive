@@ -240,6 +240,9 @@ will map to Play Games.
             but `won` is NOT NULL. `diceRolled` (`PlayerState.diceRolled`: each roll's unheld dice, saved with the game)
             came in database version 6; older games have 0, and the cloud save's rows add it at the end, read as 0
             when missing.
+            `facesRolled` and `boxResults` (database version 7) are text, empty for older games: each face's count
+            (`PlayerState.facesRolled`, "12 9 10 8 11 10") and each box in play with its slots scored for points and
+            filled (`boxTallies`, "ONES:1:1 CHANCE:1:1"), written and read by `ScoreTallies.kt`.
         - `dismissed_player_stats`: name, when it was dismissed, and `playerKey` (the primary key: one dismissal a player).
     - **`uuid` is the primary key**, a row's id on every device and in the cloud save. It is a `kotlin.uuid.Uuid`, stored
         as its 16 bytes (`UuidConverters`) and written to the cloud save as 32 hex digits. There is no device-local id.
@@ -258,13 +261,14 @@ will map to Play Games.
         - `playerKey, onLeaderboard, score`: a player's best.
         - `index_scores_primary_player`: player 1's career points and modes played.
         - `index_scores_player_mode_totals` and `index_scores_player_history`: Statistics (below).
-    - **Statistics is added up by SQLite.** `playerRows` reads, in one transaction, each player's games summed per mode (a
-        `GROUP BY` over a covering index), their latest spelling, and only the outcomes of their decided games, unordered,
-        for the win streaks; window functions, which could do the streaks too, need Android 11. That's three reads for
-        every player together, never a read per player (`ScoreQueryPlanTest`). `playerRecords` then puts each player's
-        outcomes newest first and walks the streaks, and `ScoreRepository` adds the modes up, all after the transaction and
-        off the main thread, so a long history holds up no write. `PlayerStatisticsQueryTest` checks the result equals
-        walking every game.
+    - **Statistics is added up by SQLite.** `playerRows` reads, in one transaction, each player's games summed per
+        mode (a `GROUP BY` over a covering index), their latest spelling, and only the outcomes of their decided games,
+        unordered, for the win streaks; window functions, which could do the streaks too, need Android 11. That's three
+        reads for every player together, never a read per player (`ScoreQueryPlanTest`). A fourth, `playerTallies`,
+        reads each counted game's faces and boxes from the same index: SQLite can't add up what's packed in text, so
+        they're added up after. `playerRecords` then puts each player's outcomes newest first and walks the streaks, and
+        `ScoreRepository` adds the modes up, all after the transaction and off the main thread, so a long history holds
+        up no write. `PlayerStatisticsQueryTest` checks the result equals walking every game.
     - **Leaderboard order is total.** Rows equal on every criterion follow in `rowid` (recording) order, so `LIMIT/OFFSET`
         pages never repeat or skip a row.
     - **Multi-statement reads and writes are one transaction**: a game's rows (`insertGame`), a reset (`clearAll`), the
@@ -441,6 +445,20 @@ they open on, then **Combined**, every mode's games together, last (a divider af
         and action), its numbers two, and each mode table row one, in full sentences. The headings and bars are silent.
     - Every recorded game with no modifier on counts (`playedUnmodified`, in both Statistics indices). A solo game's
         outcome is null: it isn't a win or a loss, and it doesn't break a streak.
+    - **Tabs.** Games (the cards above), Categories, and Dice, a `PrimaryTabRow` over the drop-down; each visit opens
+        on Games. The row has `CollectionInfo` ("Tab, 1 of 3"). The page and sort are shared by every tab. Categories
+        and Dice have a card per player with any counted on the page (`ModePage.cards(players, tab)`), with the Games
+        cards' chrome and opening rules; a page with none says they're counted from this update on (database version 7).
+    - **Categories**: closed, the name, then "Best:" and the best box, in gold; open, a row per box in card order
+        (`categoryRows`): how many of its slots scored points of how many were filled ("7/8") and that as a percentage.
+        Best is the largest share, then the most scored; every row tied for it is gold. Hit List's twelve targets,
+        which call different hands each game, are one "Targets" row. Combined adds each box up over every mode that has
+        it. A row is one TalkBack stop ("Chance: 7 of 8 scored, 88%. Best category.").
+    - **Dice**: closed, the name, then "Most rolled:" and the face (every one tied), in gold; open, a bar per face with
+        its count, the most rolled (every one tied) in green and the least in red (none when every face is even). A mode's
+        page has its own dice's faces, D20's twenty in two columns of ten (one above 1.3x font). Combined adds up only the
+        six-sided modes' (`SIX_SIDED`), headed "Dice faces (six-sided dice)" when the player also rolled D20s. The chart is
+        one TalkBack stop: every face's count, then the most and least rolled.
     - Each card has a delete button (top end, open or closed) that dismisses it after a confirmation; the scores stay.
         Playing again under that name brings it back. It goes from every page, as the confirmation says.
 - Settings' "Reset leaderboard" deletes every score, and with them the Statistics.

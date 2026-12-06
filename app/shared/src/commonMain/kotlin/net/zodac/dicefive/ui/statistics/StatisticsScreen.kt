@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -33,6 +35,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,20 +60,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -79,24 +90,38 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import net.zodac.dicefive.data.scores.ModeStatistics
 import net.zodac.dicefive.data.scores.PlayerStatistics
+import net.zodac.dicefive.data.scores.SIX_SIDED
 import net.zodac.dicefive.model.ModePage
 import net.zodac.dicefive.resources.Res
 import net.zodac.dicefive.resources.common_cancel
+import net.zodac.dicefive.resources.common_hide_details
+import net.zodac.dicefive.resources.common_show_details
 import net.zodac.dicefive.resources.stats_average
 import net.zodac.dicefive.resources.stats_best
+import net.zodac.dicefive.resources.stats_best_category
+import net.zodac.dicefive.resources.stats_categories_empty
+import net.zodac.dicefive.resources.stats_category
+import net.zodac.dicefive.resources.stats_category_rate
+import net.zodac.dicefive.resources.stats_category_rate_value
+import net.zodac.dicefive.resources.stats_category_scored
+import net.zodac.dicefive.resources.stats_category_scored_value
+import net.zodac.dicefive.resources.stats_category_targets
 import net.zodac.dicefive.resources.stats_collapsed_spoken
 import net.zodac.dicefive.resources.stats_delete_action
 import net.zodac.dicefive.resources.stats_delete_confirm
 import net.zodac.dicefive.resources.stats_delete_message
 import net.zodac.dicefive.resources.stats_delete_title
+import net.zodac.dicefive.resources.stats_dice_empty
+import net.zodac.dicefive.resources.stats_dice_faces
+import net.zodac.dicefive.resources.stats_dice_faces_six_sided
 import net.zodac.dicefive.resources.stats_dice_rolled
 import net.zodac.dicefive.resources.stats_empty
 import net.zodac.dicefive.resources.stats_expanded_spoken
 import net.zodac.dicefive.resources.stats_first_played
 import net.zodac.dicefive.resources.stats_fives_scored
 import net.zodac.dicefive.resources.stats_games
-import net.zodac.dicefive.resources.common_hide_details
 import net.zodac.dicefive.resources.stats_mode
+import net.zodac.dicefive.resources.stats_most_rolled
 import net.zodac.dicefive.resources.stats_no_win_rate
 import net.zodac.dicefive.resources.stats_page_empty
 import net.zodac.dicefive.resources.stats_page_label
@@ -104,7 +129,6 @@ import net.zodac.dicefive.resources.stats_points
 import net.zodac.dicefive.resources.stats_record_lost
 import net.zodac.dicefive.resources.stats_record_solo
 import net.zodac.dicefive.resources.stats_record_won
-import net.zodac.dicefive.resources.common_show_details
 import net.zodac.dicefive.resources.stats_solo
 import net.zodac.dicefive.resources.stats_sort_action
 import net.zodac.dicefive.resources.stats_sort_ascending
@@ -112,15 +136,27 @@ import net.zodac.dicefive.resources.stats_sort_descending
 import net.zodac.dicefive.resources.stats_sort_reverse_action
 import net.zodac.dicefive.resources.stats_spoken_average
 import net.zodac.dicefive.resources.stats_spoken_best
+import net.zodac.dicefive.resources.stats_spoken_best_category
+import net.zodac.dicefive.resources.stats_spoken_category
+import net.zodac.dicefive.resources.stats_spoken_category_best
 import net.zodac.dicefive.resources.stats_spoken_dice_rolled
+import net.zodac.dicefive.resources.stats_spoken_face
+import net.zodac.dicefive.resources.stats_spoken_faces
+import net.zodac.dicefive.resources.stats_spoken_faces_least
+import net.zodac.dicefive.resources.stats_spoken_faces_most
+import net.zodac.dicefive.resources.stats_spoken_faces_six_sided
 import net.zodac.dicefive.resources.stats_spoken_first_played
 import net.zodac.dicefive.resources.stats_spoken_fives
 import net.zodac.dicefive.resources.stats_spoken_games
+import net.zodac.dicefive.resources.stats_spoken_most_rolled
 import net.zodac.dicefive.resources.stats_spoken_record
 import net.zodac.dicefive.resources.stats_spoken_solo
 import net.zodac.dicefive.resources.stats_spoken_streaks
 import net.zodac.dicefive.resources.stats_spoken_total_points
 import net.zodac.dicefive.resources.stats_spoken_win_rate
+import net.zodac.dicefive.resources.stats_tab_categories
+import net.zodac.dicefive.resources.stats_tab_dice
+import net.zodac.dicefive.resources.stats_tab_games
 import net.zodac.dicefive.resources.stats_title
 import net.zodac.dicefive.resources.stats_total_points
 import net.zodac.dicefive.resources.stats_win
@@ -140,13 +176,18 @@ import net.zodac.dicefive.ui.common.ModePagePicker
 import net.zodac.dicefive.ui.common.PageCover
 import net.zodac.dicefive.ui.common.ScreenScaffold
 import net.zodac.dicefive.ui.common.ShrinkThenWrapText
+import net.zodac.dicefive.ui.common.WholeWordsText
 import net.zodac.dicefive.ui.common.grouped
+import net.zodac.dicefive.ui.common.isLargeFont
 import net.zodac.dicefive.ui.common.joinSentences
+import net.zodac.dicefive.ui.common.localised
 import net.zodac.dicefive.ui.common.modePageName
 import net.zodac.dicefive.ui.common.pluralStringResource
+import net.zodac.dicefive.ui.common.spokenList
 import net.zodac.dicefive.ui.common.stringResource
 import net.zodac.dicefive.ui.common.textScale
 import net.zodac.dicefive.ui.common.timestamp
+import net.zodac.dicefive.ui.game.spokenName
 import net.zodac.dicefive.ui.icons.Symbols
 import net.zodac.dicefive.ui.theme.color
 
@@ -170,9 +211,10 @@ fun StatisticsScreen(
     var pendingDeleteName by rememberSaveable { mutableStateOf<String?>(null) }
     val sortOrders by viewModel.sortOrders.collectAsStateWithLifecycle()
     val page by viewModel.page.collectAsStateWithLifecycle()
+    val tab by viewModel.tab.collectAsStateWithLifecycle()
     // The page's own sort; null until both are loaded.
     val sortOrder = page?.let { sortOrders?.get(it) }
-    val players = remember(state.players, page, sortOrder) { page?.let { sortOrder?.order(it.cards(state.players)) }.orEmpty() }
+    val players = remember(state.players, page, sortOrder, tab) { page?.let { sortOrder?.order(it.cards(state.players, tab)) }.orEmpty() }
 
     ScreenScaffold(
         title = stringResource(Res.string.stats_title),
@@ -196,6 +238,7 @@ fun StatisticsScreen(
         if (!state.isLoaded || sortOrder == null || onPage == null) return@ScreenScaffold HoldPageCover()
         LivePlayTimeLine(viewModel.readPlaySeconds, modifier = Modifier.padding(bottom = 8.dp))
         if (state.players.isEmpty()) return@ScreenScaffold EmptyStateCard(stringResource(Res.string.stats_empty))
+        StatisticsTabRow(selected = tab, onSelect = viewModel::selectTab, modifier = Modifier.padding(bottom = 12.dp))
         ModePagePicker(
             selected = onPage,
             onSelect = viewModel::selectPage,
@@ -203,8 +246,13 @@ fun StatisticsScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         if (players.isEmpty()) {
-            EmptyStateCard(stringResource(Res.string.stats_page_empty, modePageName(onPage)))
-        } else key(onPage) {
+            val empty = when (tab) {
+                StatisticsTab.GAMES -> Res.string.stats_page_empty
+                StatisticsTab.CATEGORIES -> Res.string.stats_categories_empty
+                StatisticsTab.DICE -> Res.string.stats_dice_empty
+            }
+            EmptyStateCard(stringResource(empty, modePageName(onPage)))
+        } else key(onPage, tab) {
             val listState = rememberLazyListState()
             val pageCover = LocalPageCover.current
             val openAhead = remember(listState, pageCover) { OpenAhead(listState, pageCover) }
@@ -240,17 +288,36 @@ fun StatisticsScreen(
                     ) {
                         items(players.chunked(columns), key = { row -> row.first().playerName }) { row ->
                             StatsRow(row, columns) { player ->
-                                PlayerStatsCardContent(
-                                    player,
-                                    expanded = player.playerName in openNames,
-                                    onExpandedChange = { open ->
-                                        openAhead.cardMoved()
-                                        if (open) openNames.add(player.playerName) else openNames.remove(player.playerName)
-                                    },
-                                    onDelete = { pendingDeleteName = player.playerName },
-                                    showModes = onPage == ModePage.Combined,
-                                    openAhead = openAhead,
-                                )
+                                val expanded = player.playerName in openNames
+                                val onExpandedChange: (Boolean) -> Unit = { open ->
+                                    openAhead.cardMoved()
+                                    if (open) openNames.add(player.playerName) else openNames.remove(player.playerName)
+                                }
+                                val onDelete = { pendingDeleteName = player.playerName }
+                                when (tab) {
+                                    StatisticsTab.GAMES -> PlayerStatsCardContent(
+                                        player,
+                                        expanded = expanded,
+                                        onExpandedChange = onExpandedChange,
+                                        onDelete = onDelete,
+                                        showModes = onPage == ModePage.Combined,
+                                        openAhead = openAhead,
+                                    )
+                                    StatisticsTab.CATEGORIES -> CategoryCardContent(
+                                        player,
+                                        expanded = expanded,
+                                        onExpandedChange = onExpandedChange,
+                                        onDelete = onDelete,
+                                        openAhead = openAhead,
+                                    )
+                                    StatisticsTab.DICE -> DiceCardContent(
+                                        player,
+                                        expanded = expanded,
+                                        onExpandedChange = onExpandedChange,
+                                        onDelete = onDelete,
+                                        openAhead = openAhead,
+                                    )
+                                }
                             }
                         }
                     }
@@ -403,10 +470,9 @@ fun PlayerStatsCard(player: PlayerStatistics, onDelete: () -> Unit, initiallyExp
 }
 
 /**
- * One player's card on a page, open or closed as [expanded] says. Closed it is just their name and best score (gold, in
- * points), with a dropdown arrow after the score; tapping that header opens the rest: the page's numbers, and with
- * [showModes] (the Combined page) a table of each mode's. The delete button at the header's end, open or closed, is a
- * control of its own.
+ * One player's card on the Games tab, open or closed as [expanded] says. Closed it is just their name and best score
+ * (gold, in points); opened, the page's numbers, and with [showModes] (the Combined page) a table of each mode's. See
+ * [StatsCard].
  */
 @Composable
 private fun PlayerStatsCardContent(
@@ -417,13 +483,99 @@ private fun PlayerStatsCardContent(
     showModes: Boolean,
     openAhead: OpenAhead? = null,
 ) {
+    StatsCard(
+        player = player,
+        spoken = stringResource(Res.string.stats_spoken_best, player.playerName, player.maxScore.grouped()),
+        headerValue = pointsText(player.maxScore),
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+        onDelete = onDelete,
+        openAhead = openAhead,
+    ) {
+        RecordStats(player)
+        if (showModes) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ModeTable(player)
+        }
+    }
+}
+
+/**
+ * One player's card on the Categories tab: closed, their name and best box (gold); opened, a table of how each of the
+ * page's boxes has gone. See [StatsCard].
+ */
+@Composable
+private fun CategoryCardContent(
+    player: PlayerStatistics,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+    openAhead: OpenAhead? = null,
+) {
+    val rows = remember(player.boxes) { categoryRows(player.boxes) }
+    val bestName = rows.firstOrNull { it.best }?.let { categoryName(it.name) }.orEmpty()
+    StatsCard(
+        player = player,
+        spoken = stringResource(Res.string.stats_spoken_best_category, player.playerName, bestName),
+        headerValue = AnnotatedString(stringResource(Res.string.stats_best_category, bestName)),
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+        onDelete = onDelete,
+        openAhead = openAhead,
+    ) {
+        CategoryTable(rows)
+    }
+}
+
+/**
+ * One player's card on the Dice tab: closed, their name and most rolled face (gold, every one tied for it); opened, how
+ * many times each face has landed. See [StatsCard].
+ */
+@Composable
+private fun DiceCardContent(
+    player: PlayerStatistics,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+    openAhead: OpenAhead? = null,
+) {
+    val most = remember(player.facesRolled) { mostRolledFaces(player.facesRolled) }
+    val faces = spokenList(most.map { it.localised() })
+    StatsCard(
+        player = player,
+        spoken = stringResource(Res.string.stats_spoken_most_rolled, player.playerName, faces),
+        headerValue = AnnotatedString(stringResource(Res.string.stats_most_rolled, faces)),
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+        onDelete = onDelete,
+        openAhead = openAhead,
+    ) {
+        DiceFaces(player.facesRolled, sixSidedOnly = player.facesLeaveOutOtherDice)
+    }
+}
+
+/**
+ * A player's card, open or closed as [expanded] says. Closed it is just their name and [headerValue] (gold), with a
+ * dropdown arrow after it, spoken as [spoken]; tapping that header opens [content]. The delete button at the header's
+ * end, open or closed, is a control of its own.
+ */
+@Composable
+private fun StatsCard(
+    player: PlayerStatistics,
+    spoken: String,
+    headerValue: AnnotatedString,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+    openAhead: OpenAhead?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     // Whether the open content is built, shown or not: from the card's first opening, or its turn with [openAhead],
     // whichever comes first. Closed, it's kept, taking no room and silent, so opening only gives it its room.
     var built by remember { mutableStateOf(false) }
     if (expanded && !built) SideEffect { built = true }
     if (!built && !expanded && openAhead != null) LaunchedEffect(openAhead) { openAhead.build { built = true } }
     val deleteLabel = stringResource(Res.string.stats_delete_action, player.playerName)
-    val spoken = stringResource(Res.string.stats_spoken_best, player.playerName, player.maxScore.grouped())
     val toggleLabel = stringResource(if (expanded) Res.string.common_hide_details else Res.string.common_show_details)
     val stateText = stringResource(if (expanded) Res.string.stats_expanded_spoken else Res.string.stats_collapsed_spoken)
     val reduceMotion = LocalReduceMotion.current
@@ -464,24 +616,25 @@ private fun PlayerStatsCardContent(
                             modifier = modifier,
                         )
                     }
-                    val best = @Composable {
+                    val best = @Composable { align: TextAlign ->
                         Text(
-                            text = pointsText(player.maxScore),
+                            text = headerValue,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.End,
+                            textAlign = align,
                         )
                     }
                     // Above STACKED_FONT_SCALE the score goes under the name, which keeps the row's width to itself.
                     if (LocalDensity.current.textScale > STACKED_FONT_SCALE) {
                         Column(modifier = Modifier.weight(1f)) {
                             name(Modifier)
-                            best()
+                            // Under the name, a value that wraps lines up with it.
+                            best(TextAlign.Start)
                         }
                     } else {
                         name(Modifier.weight(1f))
-                        best()
+                        best(TextAlign.End)
                     }
                     // Decorative: the header's own state and action are spoken (above).
                     Icon(
@@ -497,11 +650,7 @@ private fun PlayerStatsCardContent(
                             .padding(start = CARD_PADDING, end = CARD_PADDING, bottom = CARD_PADDING),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        RecordStats(player)
-                        if (showModes) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            ModeTable(player)
-                        }
+                        content()
                     }
                 }
             }
@@ -702,22 +851,23 @@ private fun ModeRow(mode: ModeStatistics, numbers: List<String>, stackedWeights:
  * such as "Games" keeps to one line); else, with none, at least [NUMBER_COLUMN_MIN_WIDTH] after the name.
  */
 @Composable
-private fun RowScope.NumberCell(text: String, stackedWeight: Float?, heading: Boolean = false) {
+private fun RowScope.NumberCell(text: String, stackedWeight: Float?, heading: Boolean = false, colour: Color? = null) {
     TableCell(
         text = text,
         heading = heading,
         numeric = true,
+        colour = colour,
         modifier = if (stackedWeight != null) Modifier.weight(stackedWeight) else Modifier.widthIn(min = NUMBER_COLUMN_MIN_WIDTH),
     )
 }
 
 @Composable
-private fun TableCell(text: String, modifier: Modifier, heading: Boolean = false, numeric: Boolean = false) {
+private fun TableCell(text: String, modifier: Modifier, heading: Boolean = false, numeric: Boolean = false, colour: Color? = null) {
     Text(
         text = text,
         style = if (heading) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
         fontWeight = if (heading) FontWeight.Normal else FontWeight.Bold,
-        color = if (heading) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        color = colour ?: if (heading) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         textAlign = if (numeric) TextAlign.End else TextAlign.Start,
         modifier = modifier,
     )
@@ -817,6 +967,196 @@ private fun DetailLine(label: String, value: String) {
             valueText()
         }
     }
+}
+
+/**
+ * The Games, Categories, and Dice tabs. M3's tabs say their role and whether they're selected, not how many there are: the row
+ * says that ("Tab, 1 of 3").
+ */
+@Composable
+private fun StatisticsTabRow(selected: StatisticsTab, onSelect: (StatisticsTab) -> Unit, modifier: Modifier = Modifier) {
+    PrimaryTabRow(
+        selectedTabIndex = selected.ordinal,
+        // Transparent over the backdrop, like the app bar above it.
+        containerColor = Color.Transparent,
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = StatisticsTab.entries.size) },
+    ) {
+        for (tab in StatisticsTab.entries) {
+            Tab(
+                selected = tab == selected,
+                onClick = { onSelect(tab) },
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = {
+                    val label = stringResource(
+                        when (tab) {
+                            StatisticsTab.GAMES -> Res.string.stats_tab_games
+                            StatisticsTab.CATEGORIES -> Res.string.stats_tab_categories
+                            StatisticsTab.DICE -> Res.string.stats_tab_dice
+                        },
+                    )
+                    // At a large font, in a tab's own text style (titleSmall) stepped down rather than broken mid-word.
+                    if (LocalDensity.current.isLargeFont) WholeWordsText(text = label, style = MaterialTheme.typography.titleSmall) else Text(text = label)
+                },
+                modifier = Modifier.semantics {
+                    collectionItemInfo = CollectionItemInfo(rowIndex = 0, rowSpan = 1, columnIndex = tab.ordinal, columnSpan = 1)
+                },
+            )
+        }
+    }
+}
+
+/**
+ * How many times each face has landed ([counts], face 1's first): a bar per face, as long as its share of the most, the
+ * most rolled (every one tied for it) in green and the least rolled in red. Six faces are one column; more (D20's twenty)
+ * are two, the first half over the second, but one again above [STACKED_FONT_SCALE]. [sixSidedOnly] says in the heading
+ * that other dice are left out. One stop for TalkBack: every face's count, then the most and least rolled.
+ */
+@Composable
+private fun DiceFaces(counts: List<Int>, sixSidedOnly: Boolean) {
+    val most = remember(counts) { mostRolledFaces(counts) }
+    val least = remember(counts) { leastRolledFaces(counts) }
+    val faces = counts.indices.map { (it + 1).localised() }
+    val countTexts = counts.map { it.grouped() }
+    val spokenFaces = counts.mapIndexed { index, count -> pluralStringResource(Res.plurals.stats_spoken_face, count, count, faces[index]) }
+    val leastSpoken = if (least.isEmpty()) null else stringResource(Res.string.stats_spoken_faces_least, spokenList(least.map { faces[it - 1] }))
+    val spoken = joinSentences(
+        listOfNotNull(
+            stringResource(if (sixSidedOnly) Res.string.stats_spoken_faces_six_sided else Res.string.stats_spoken_faces, spokenList(spokenFaces)),
+            stringResource(Res.string.stats_spoken_faces_most, spokenList(most.map { faces[it - 1] })),
+            leastSpoken,
+        ),
+    )
+    val green = MaterialTheme.colorScheme.tertiary
+    val red = MaterialTheme.colorScheme.error
+    val plain = MaterialTheme.colorScheme.onSurfaceVariant
+    val numberStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+    val faceWidth = widestText(faces, numberStyle)
+    val countWidth = widestText(countTexts, numberStyle)
+    val top = counts.max()
+    val bar = @Composable { index: Int ->
+        val colour = when (index + 1) {
+            in most -> green
+            in least -> red
+            else -> plain
+        }
+        FaceBar(faces[index], countTexts[index], counts[index].toFloat() / top, colour, faceWidth, countWidth)
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = stringResource(if (sixSidedOnly) Res.string.stats_dice_faces_six_sided else Res.string.stats_dice_faces),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (counts.size > SIX_SIDED.last && LocalDensity.current.textScale <= STACKED_FONT_SCALE) {
+            val half = (counts.size + 1) / 2
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                for (column in listOf(0 until half, half until counts.size)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (index in column) bar(index)
+                    }
+                }
+            }
+        } else {
+            for (index in counts.indices) bar(index)
+        }
+    }
+}
+
+/** One face's bar: the face, a bar filled to [share], and its count, all in [colour]. */
+@Composable
+private fun FaceBar(face: String, count: String, share: Float, colour: Color, faceWidth: Dp, countWidth: Dp) {
+    val style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = face, style = style, color = colour, textAlign = TextAlign.End, modifier = Modifier.width(faceWidth))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(SHARE_BAR_HEIGHT)
+                .clip(RoundedCornerShape(SHARE_BAR_HEIGHT / 2))
+                .background(MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            if (share > 0f) Box(modifier = Modifier.fillMaxWidth(share).fillMaxHeight().background(colour))
+        }
+        Text(text = count, style = style, color = colour, textAlign = TextAlign.End, modifier = Modifier.width(countWidth))
+    }
+}
+
+/** The width of the widest of [texts] in [style], on one line: a column that keeps them all lined up. */
+@Composable
+private fun widestText(texts: List<String>, style: TextStyle): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(texts, style, density) {
+        with(density) { texts.maxOf { measurer.measure(it, style, maxLines = 1).size.width }.toDp() }
+    }
+}
+
+/**
+ * A Categories card's table: each of the page's boxes ([rows]), with how many of its slots scored points of how many
+ * were filled, and that as a percentage; the best in gold. Above [STACKED_FONT_SCALE] a name takes its own line, its
+ * numbers under the headings on the next. TalkBack reads each row as one stop, in full; the headings are silent.
+ */
+@Composable
+private fun CategoryTable(rows: List<CategoryRow>) {
+    val stacked = LocalDensity.current.textScale > STACKED_FONT_SCALE
+    val headings = listOf(stringResource(Res.string.stats_category_scored), stringResource(Res.string.stats_category_rate))
+    val numbers = rows.map { row ->
+        listOf(
+            stringResource(Res.string.stats_category_scored_value, row.tally.scored, row.tally.filled),
+            stringResource(Res.string.stats_category_rate_value, row.tally.scoredPercent),
+        )
+    }
+    val weights = if (stacked) stackedColumnWeights(headings, numbers) else null
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!stacked) TableCell(stringResource(Res.string.stats_category), heading = true, modifier = Modifier.weight(1f))
+            headings.forEachIndexed { column, heading -> NumberCell(heading, weights?.get(column), heading = true) }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        rows.forEachIndexed { index, row -> CategoryTableRow(row, numbers[index], weights) }
+    }
+}
+
+@Composable
+private fun CategoryTableRow(row: CategoryRow, numbers: List<String>, stackedWeights: List<Float>?) {
+    val name = categoryName(row.name)
+    val spoken = joinSentences(
+        buildList {
+            add(stringResource(Res.string.stats_spoken_category, name, row.tally.scored, row.tally.filled, row.tally.scoredPercent))
+            if (row.best) add(stringResource(Res.string.stats_spoken_category_best))
+        },
+    )
+    val colour = if (row.best) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val nameText = @Composable { modifier: Modifier ->
+        ShrinkThenWrapText(text = name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = colour, modifier = modifier)
+    }
+    val semantics = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }
+    if (stackedWeights != null) {
+        Column(modifier = semantics) {
+            nameText(Modifier)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                numbers.forEachIndexed { column, number -> NumberCell(number, stackedWeights[column], colour = colour) }
+            }
+        }
+    } else {
+        Row(modifier = semantics, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            nameText(Modifier.weight(1f))
+            numbers.forEach { number -> NumberCell(number, stackedWeight = null, colour = colour) }
+        }
+    }
+}
+
+/** A Categories row's name: the box's, as the Rules pages give it, or the targets'. */
+@Composable
+private fun categoryName(name: CategoryName): String = when (name) {
+    is CategoryName.Box -> name.category.spokenName(irish = false)
+    CategoryName.Targets -> stringResource(Res.string.stats_category_targets)
 }
 
 /** The card's padding, and the delete button's own size (the 48dp minimum touch target). */

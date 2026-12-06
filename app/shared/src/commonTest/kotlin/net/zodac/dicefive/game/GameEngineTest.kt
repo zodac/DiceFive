@@ -8,6 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
+import net.zodac.dicefive.ScriptedDice
 import net.zodac.dicefive.model.Achievement
 import net.zodac.dicefive.model.Die
 import net.zodac.dicefive.model.DieColour
@@ -63,6 +64,22 @@ class GameEngineTest {
         val nextRolled = GameEngine.rollDice(scored)
         assertEquals(listOf(2, 2, 3), listOf(rolled, scored, nextRolled).map { it.rollsMade })
         assertEquals(id, nextRolled.id)
+    }
+
+    @Test
+    fun `each roll counts the faces that landed for the player rolling - held dice not - D20's up to twenty`() {
+        val game = GameEngine.newGame(twoPlayers)
+        val rolled = GameEngine.rollDice(game, ScriptedDice(listOf(6, 6, 2, 5, 6)))
+        assertEquals(listOf(0, 1, 0, 0, 1, 3), rolled.players[0].facesRolled)
+        // Dice 0 and 1 (both 6s) held: only the other three land again.
+        val held = GameEngine.toggleHold(GameEngine.toggleHold(rolled, dieIndex = 0), dieIndex = 1)
+        val rerolled = GameEngine.rollDice(held, ScriptedDice(listOf(1, 1, 3)))
+        assertEquals(listOf(2, 1, 1, 0, 1, 3), rerolled.players[0].facesRolled)
+        assertEquals(emptyList(), rerolled.players[1].facesRolled)
+        assertEquals(rerolled.players[0].diceRolled, rerolled.players[0].facesRolled.sum())
+
+        val d20 = GameEngine.rollDice(GameEngine.newGame(onePlayer, GameMode.D20), ScriptedDice(listOf(20, 3, 3, 11, 20)))
+        assertEquals(listOf(0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2), d20.players[0].facesRolled)
     }
 
     @Test

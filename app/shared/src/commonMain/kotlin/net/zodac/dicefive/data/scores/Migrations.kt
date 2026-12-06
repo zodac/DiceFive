@@ -8,7 +8,7 @@ import net.zodac.dicefive.model.GameMode
 import net.zodac.dicefive.model.playerNameKey
 
 /** Every migration, oldest first - what [buildAppDatabase] opens an older database with. */
-internal val MIGRATIONS: Array<Migration> = arrayOf(Migration1To2, Migration2To3, Migration3To4, Migration4To5, Migration5To6)
+internal val MIGRATIONS: Array<Migration> = arrayOf(Migration1To2, Migration2To3, Migration3To4, Migration4To5, Migration5To6, Migration6To7)
 
 /**
  * Version 2 rebuilds `scores`, as SQLite can't change a table's key or a column's type in place:
@@ -185,6 +185,23 @@ internal object Migration5To6 : Migration(5, 6) {
         connection.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_scores_player_mode_totals` ON `scores` " +
                 "(`playerKey`, `gameModeId`, `won`, `score`, `fiveOfAKindCount`, `timestampEpochMillis`, `playedUnmodified`, `diceRolled`)",
+        )
+    }
+}
+
+/**
+ * Version 7 adds each game's dice faces ([ScoreEntry.facesRolled]) and box results ([ScoreEntry.boxResults]), empty for
+ * the games already recorded, and puts them in the Statistics index, which is built again to hold them.
+ */
+internal object Migration6To7 : Migration(6, 7) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `scores` ADD COLUMN `facesRolled` TEXT NOT NULL DEFAULT ''")
+        connection.execSQL("ALTER TABLE `scores` ADD COLUMN `boxResults` TEXT NOT NULL DEFAULT ''")
+        connection.execSQL("DROP INDEX IF EXISTS `index_scores_player_mode_totals`")
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_scores_player_mode_totals` ON `scores` " +
+                "(`playerKey`, `gameModeId`, `won`, `score`, `fiveOfAKindCount`, `timestampEpochMillis`, `playedUnmodified`, `diceRolled`, " +
+                "`facesRolled`, `boxResults`)",
         )
     }
 }

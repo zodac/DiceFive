@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.setMain
 import net.zodac.dicefive.data.InMemoryPreferences
 import net.zodac.dicefive.data.achievements.InMemoryAchievementStore
 import net.zodac.dicefive.data.scores.DismissedPlayerStats
+import net.zodac.dicefive.data.scores.PlayerGameTallies
 import net.zodac.dicefive.data.scores.PlayerLatestName
 import net.zodac.dicefive.data.scores.PlayerModeTotals
 import net.zodac.dicefive.data.scores.PlayerOutcome
@@ -76,6 +77,7 @@ private class GatedEmptyScoreDao : ScoreDao {
     override suspend fun playerModeTotals(): List<PlayerModeTotals> = gate.await().let { emptyList() }
     override suspend fun latestPlayerNames(): List<PlayerLatestName> = emptyList()
     override suspend fun playerOutcomes(): List<PlayerOutcome> = emptyList()
+    override suspend fun playerTallies(): List<PlayerGameTallies> = emptyList()
     override suspend fun clearDismissal(playerKey: String) = Unit
     override suspend fun clearAllScores() = Unit
     override suspend fun clearAllDismissals() = Unit

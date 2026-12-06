@@ -63,6 +63,15 @@ class StatisticsViewModel(
     val page: StateFlow<ModePage?> = combine(storedPage, pickedPage) { stored, picked -> picked ?: stored }
         .stateIn(viewModelScope, SharingStarted.Eagerly, storedPage.value)
 
+    private val _tab = MutableStateFlow(StatisticsTab.GAMES)
+
+    /** The tab on view: each visit opens on [StatisticsTab.GAMES]. */
+    val tab: StateFlow<StatisticsTab> = _tab.asStateFlow()
+
+    fun selectTab(tab: StatisticsTab) {
+        _tab.value = tab
+    }
+
     /** Sets [page]'s own sort, kept for that page alone. */
     fun setSortOrder(page: ModePage, order: StatisticsSortOrder) {
         pickedSorts.update { it + (page to order) }

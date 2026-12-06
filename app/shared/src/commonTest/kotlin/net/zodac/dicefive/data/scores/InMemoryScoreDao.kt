@@ -84,6 +84,11 @@ class InMemoryScoreDao(initial: List<ScoreEntry> = emptyList()) : ScoreDao {
             .sortedWith(compareBy<ScoreEntry> { it.playerKey }.thenByDescending { it.timestampEpochMillis })
             .mapNotNull { entry -> entry.won?.let { PlayerOutcome(entry.playerKey, entry.gameModeId, it, entry.timestampEpochMillis) } }
 
+    override suspend fun playerTallies(): List<PlayerGameTallies> =
+        statistics
+            .filter { it.facesRolled.isNotEmpty() || it.boxResults.isNotEmpty() }
+            .map { PlayerGameTallies(it.playerKey, it.gameModeId, it.facesRolled, it.boxResults) }
+
     override suspend fun clearDismissal(playerKey: String) {
         dismissed -= playerKey
     }

@@ -62,6 +62,7 @@ import net.zodac.dicefive.model.PlayerState
 import net.zodac.dicefive.model.PlayerType
 import net.zodac.dicefive.model.ScoreCategory
 import net.zodac.dicefive.model.TurnPhase
+import net.zodac.dicefive.model.boxTallies
 import net.zodac.dicefive.model.earnableIn
 import net.zodac.dicefive.model.hasGrownSunflower
 import net.zodac.dicefive.model.maxPlayerNameLength
@@ -935,6 +936,8 @@ class GameViewModel(
                 // Index 0 is always the primary player ("You") - see AchievementEngine's class doc.
                 isPrimaryPlayer = index == 0,
                 diceRolled = player.diceRolled,
+                facesRolled = player.facesRolled,
+                boxes = player.boxTallies(),
             )
         }
         // Every human's row in one write.

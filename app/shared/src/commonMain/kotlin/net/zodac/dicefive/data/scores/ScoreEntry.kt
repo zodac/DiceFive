@@ -9,6 +9,7 @@ import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
 import kotlin.uuid.Uuid
 import net.zodac.dicefive.game.TieBreakStats
+import net.zodac.dicefive.model.BoxTally
 import net.zodac.dicefive.model.GameMode
 import net.zodac.dicefive.model.playerNameKey
 
@@ -47,10 +48,13 @@ import net.zodac.dicefive.model.playerNameKey
         // Player 1's career points, modes played and unposted bests, from the index alone.
         Index(name = "index_scores_primary_player", value = ["isPrimaryPlayer", "gameModeId", "playedUnmodified", "timestampEpochMillis", "score"]),
         // Statistics: each player's games added up per mode, read in group order from the index alone - and the
-        // outcomes of one mode's games, with their times, for the win streaks.
+        // outcomes of one mode's games, with their times, for the win streaks, and each game's faces and boxes.
         Index(
             name = "index_scores_player_mode_totals",
-            value = ["playerKey", "gameModeId", "won", "score", "fiveOfAKindCount", "timestampEpochMillis", "playedUnmodified", "diceRolled"],
+            value = [
+                "playerKey", "gameModeId", "won", "score", "fiveOfAKindCount", "timestampEpochMillis", "playedUnmodified", "diceRolled",
+                "facesRolled", "boxResults",
+            ],
         ),
         // Statistics: a player's games newest first - their latest name.
         Index(
@@ -116,7 +120,26 @@ data class ScoreEntry(
      * counts only the dice rolled after it.
      */
     @ColumnInfo(defaultValue = "0") val diceRolled: Int = 0,
+    /**
+     * How many times each face landed on the dice this player rolled ([net.zodac.dicefive.model.PlayerState.facesRolled]),
+     * for Statistics, as [encodeFaces] writes it ([faceCounts] reads it). Empty for a game recorded before faces were
+     * counted (database version 7).
+     */
+    @ColumnInfo(defaultValue = "''") val facesRolled: String = "",
+    /**
+     * Each box on this player's card that was in play, and how many of its slots scored points
+     * ([net.zodac.dicefive.model.boxTallies]), for Statistics, as [encodeBoxes] writes it ([boxTallies] reads it). Empty for
+     * a game recorded before boxes were counted (database version 7).
+     */
+    @ColumnInfo(defaultValue = "''") val boxResults: String = "",
 ) {
+
+    /** [facesRolled] read: each face's count, face 1's first; empty if not counted. */
+    val faceCounts: List<Int> get() = decodeFaces(facesRolled)
+
+    /** [boxResults] read, by stored box id; empty if not counted. */
+    val boxTallies: Map<String, BoxTally> get() = decodeBoxes(boxResults)
+
 
     /**
      * What every query matches [playerName] by: [playerNameKey], so names differing only by case - in any alphabet, which

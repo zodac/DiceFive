@@ -24,10 +24,13 @@ import net.zodac.dicefive.data.longs
 import net.zodac.dicefive.data.objOrNull
 import net.zodac.dicefive.data.parseJson
 import net.zodac.dicefive.data.scores.CloudScores
+import net.zodac.dicefive.data.scores.decodeBoxes
+import net.zodac.dicefive.data.scores.encodeBoxes
 import net.zodac.dicefive.data.scores.ScoreEntry
 import net.zodac.dicefive.data.settings.SettingValue
 import net.zodac.dicefive.data.string
 import net.zodac.dicefive.data.toJson
+import net.zodac.dicefive.model.BoxTally
 import okio.Buffer
 import okio.GzipSink
 import okio.GzipSource
@@ -64,6 +67,8 @@ object CloudSaveCodec {
 
     private const val ROW_SEPARATOR = ';'
     private const val FIELD_SEPARATOR = ','
+    private const val CARD_SEPARATOR = '.'
+    private const val BOX_DIGIT_RADIX = 36
     private const val FLAG_PRIMARY_PLAYER = 1
     private const val FLAG_UNMODIFIED = 2
     private const val FLAG_LOST = 4
@@ -149,13 +154,16 @@ object CloudSaveCodec {
      * The scores, in far less than an object per row: `names` and `modes` hold each player name and mode id once, and
      * `table` is one string of rows, split by [ROW_SEPARATOR], each row's fields by [FIELD_SEPARATOR]: its uuid as 32 hex
      * digits, its name's and mode's places in those lists, score, time since the row before, flags ([FLAG_PRIMARY_PLAYER]
-     * and the rest), then 5x count, zeroed categories, upper section, Chance, 3x, 4x, and dice rolled. Fields are only added
-     * at a row's end, and a row without one (written before it was added) reads it as 0. A row's [ScoreEntry.playerKey] and [ScoreEntry.onLeaderboard] are worked out again on reading.
+     * and the rest), then 5x count, zeroed categories, upper section, Chance, 3x, 4x, dice rolled, the faces rolled, and the box results (as
+     * [ScoreEntry.facesRolled] holds them, and as [packBoxes] packs them against `cards`; empty if not counted, and a row's
+     * empty fields at its end left out). Fields are only added
+     * at a row's end, and a row without one (written before it was added) reads it as 0, or empty. A row's [ScoreEntry.playerKey] and [ScoreEntry.onLeaderboard] are worked out again on reading.
      */
     private fun encodeScores(save: CloudSave): JsonObject {
         val rows = save.scores.rows
         val names = rows.mapTo(LinkedHashSet()) { it.playerName }.withIndex().associate { (index, name) -> name to index }
         val modes = rows.mapTo(LinkedHashSet()) { it.gameModeId }.withIndex().associate { (index, mode) -> mode to index }
+        val cards = LinkedHashMap<String, Int>()
         val table = StringBuilder()
         var previousTime = 0L
         for (row in rows) {
@@ -170,17 +178,43 @@ object CloudSaveCodec {
             listOf(
                 row.uuid.toHexString(), names.getValue(row.playerName), modes.getValue(row.gameModeId), row.score, row.timestampEpochMillis - previousTime, flags,
                 row.fiveOfAKindCount, row.zeroedCategoryCount, row.upperSectionTotal, row.chanceScore, row.threeOfAKindScore, row.fourOfAKindScore,
-                row.diceRolled,
-            ).joinTo(table, FIELD_SEPARATOR.toString())
+                row.diceRolled, row.facesRolled, packBoxes(row.boxResults, cards),
+            ).map { it.toString() }.dropLastWhile { it.isEmpty() }.joinTo(table, FIELD_SEPARATOR.toString())
             previousTime = row.timestampEpochMillis
         }
         return buildJsonObject {
             put("resetAt", save.scoresResetAtEpochMillis)
             put("names", JsonArray(names.keys.map(::JsonString)))
             put("modes", JsonArray(modes.keys.map(::JsonString)))
+            put("cards", JsonArray(cards.keys.map(::JsonString)))
             put("table", table.toString())
             put("dismissed", jsonLongs(save.scores.dismissedAt))
         }
+    }
+
+    /**
+     * A row's [ScoreEntry.boxResults] as the table holds it: the boxes and how many slots each filled - its card - once in
+     * [cards] (`"ONES:1 TWOS:1"`), and here that card's place, a [CARD_SEPARATOR], and a base-36 digit a box for the slots
+     * that scored points (`"0.10"`). Empty stays empty; anything that can't be packed (a count past a digit, or not
+     * [ScoreEntry.boxResults]' form) is kept as written, which a reader tells by its `:`.
+     */
+    private fun packBoxes(boxResults: String, cards: MutableMap<String, Int>): String {
+        val boxes = decodeBoxes(boxResults)
+        // Unreadable, it's kept only if a reader can tell it from a packed one.
+        if (boxes.isEmpty()) return if (':' in boxResults) boxResults else ""
+        if (boxes.values.any { it.scored >= BOX_DIGIT_RADIX }) return boxResults
+        val card = boxes.entries.joinToString(" ") { (id, tally) -> "$id:${tally.filled}" }
+        val index = cards.getOrPut(card) { cards.size }
+        return "$index$CARD_SEPARATOR" + boxes.values.joinToString("") { it.scored.toString(BOX_DIGIT_RADIX) }
+    }
+
+    /** [packBoxes] undone, against the save's [cards]. */
+    private fun unpackBoxes(packed: String, cards: List<String>): String {
+        if (packed.isEmpty() || ':' in packed) return packed
+        val (index, digits) = packed.split(CARD_SEPARATOR, limit = 2)
+        val card = cards[index.toInt()].split(' ').map { it.split(':') }
+        require(card.size == digits.length) { "A row's boxes don't match its card" }
+        return encodeBoxes(card.withIndex().associate { (box, parts) -> parts[0] to BoxTally(digits[box].digitToInt(BOX_DIGIT_RADIX), parts[1].toInt()) })
     }
 
     /** The rows of a save: [encodeScores]' `table`, or version 1's `rows`, an object for each. */
@@ -189,6 +223,7 @@ object CloudSaveCodec {
         if (table.isEmpty()) return emptyList()
         val names = (scores["names"] as JsonArray).items.map { (it as JsonString).value }
         val modes = (scores["modes"] as JsonArray).items.map { (it as JsonString).value }
+        val cards = ((scores["cards"] as? JsonArray)?.items ?: emptyList()).map { (it as JsonString).value }
         var time = 0L
         return table.split(ROW_SEPARATOR).map { row ->
             val fields = row.split(FIELD_SEPARATOR)
@@ -214,6 +249,8 @@ object CloudSaveCodec {
                 threeOfAKindScore = fields[10].toInt(),
                 fourOfAKindScore = fields[11].toInt(),
                 diceRolled = fields.getOrNull(12)?.toInt() ?: 0,
+                facesRolled = fields.getOrNull(13).orEmpty(),
+                boxResults = unpackBoxes(fields.getOrNull(14).orEmpty(), cards),
             )
         }
     }

@@ -1,0 +1,1 @@
+- Added new stats page for dice rolls and scored categories

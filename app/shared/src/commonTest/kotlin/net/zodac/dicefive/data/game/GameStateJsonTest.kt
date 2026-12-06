@@ -113,6 +113,10 @@ class GameStateJsonTest {
         val beforeCounting = GameStateJson.encode(GameState(players = listOf(human.copy(diceRolled = 93)))).replace(Regex(""""diceRolled"\s*:\s*93,?"""), "")
         assertFalse("diceRolled" in beforeCounting)
         assertEquals(0, GameStateJson.decode(beforeCounting).players.single().diceRolled)
+        roundTripped(GameState(players = listOf(human.copy(facesRolled = listOf(3, 0, 7, 2, 4, 9)))))
+        // A game saved before faces were counted, or before a roll, resumes counting from none.
+        assertFalse("facesRolled" in GameStateJson.encode(GameState(players = listOf(human))))
+        assertEquals(emptyList(), roundTripped(GameState(players = listOf(human))).players.single().facesRolled)
         val coloured = GameState(players = listOf(PlayerState(name = "A", type = PlayerType.HUMAN, colour = PlayerColour.LIME), PlayerState(name = "B", type = PlayerType.HUMAN, colour = PlayerColour.PINK)))
         assertEquals(listOf(PlayerColour.LIME, PlayerColour.PINK), roundTripped(coloured).players.map { it.colour })
         assertTrue(roundTripped(GameState(players = listOf(human.copy(fiveOfAKindFlashed = true)))).players.single().fiveOfAKindFlashed)

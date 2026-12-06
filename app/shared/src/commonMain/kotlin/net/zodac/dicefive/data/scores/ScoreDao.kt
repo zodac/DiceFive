@@ -139,8 +139,9 @@ interface ScoreDao {
      * [ScoreEntry.playerKey] ("bob" and "Bob" are one player, as the New Game screen compares them), in key order -
      * excluding anyone dismissed from the Statistics screen (see [DismissedPlayerStats]). Every game with no modifier on
      * counts ([ScoreEntry.playedUnmodified]), on the Leaderboard or not (see [ScoreEntry.onLeaderboard]). SQLite adds up each player's games per mode; only the
-     * outcomes, which the win streaks need in order, come back a game at a time. Three reads, however many players, in
-     * [playerRows]'s transaction; the streaks are walked once it has ended, so a long history holds up no write. The
+     * outcomes, which the win streaks need in order, and the faces and boxes, packed in text, come back a game at a time.
+     * Four reads, however many players, in [playerRows]'s transaction; the streaks are walked and the tallies added up once
+     * it has ended, so a long history holds up no write. The
      * caller picks the thread that walks them ([ScoreRepository.playerStatistics]).
      */
     suspend fun playerRecords(): List<PlayerRecord> {
@@ -148,6 +149,10 @@ interface ScoreDao {
         val names = rows.names.associate { it.playerKey to it.playerName }
         // Each player's newest first: what the win streaks walk.
         val outcomes = rows.outcomes.groupBy { it.playerKey }.mapValues { (_, games) -> games.sortedByDescending { it.timestampEpochMillis } }
+        // Each player's faces and boxes, every counted game's added up per mode.
+        val tallies = rows.tallies.groupBy { it.playerKey }.mapValues { (_, games) ->
+            games.groupBy { it.gameModeId }.mapValues { (_, inMode) -> inMode.fold(Tallies()) { sum, game -> sum + game.tallies() } }
+        }
         return rows.modeTotals.groupBy { it.playerKey }.map { (playerKey, modes) ->
             val games = outcomes[playerKey].orEmpty()
             PlayerRecord(
@@ -155,13 +160,14 @@ interface ScoreDao {
                 modes = modes,
                 streaks = winStreaks(games.map { it.won }),
                 modeStreaks = games.groupBy({ it.gameModeId }, { it.won }).mapValues { (_, won) -> winStreaks(won) },
+                modeTallies = tallies[playerKey].orEmpty(),
             )
         }
     }
 
-    /** The three reads [playerRecords] makes, in one transaction so they agree with each other. */
+    /** The four reads [playerRecords] makes, in one transaction so they agree with each other. */
     @Transaction
-    suspend fun playerRows(): PlayerRows = PlayerRows(latestPlayerNames(), playerOutcomes(), playerModeTotals())
+    suspend fun playerRows(): PlayerRows = PlayerRows(latestPlayerNames(), playerOutcomes(), playerModeTotals(), playerTallies())
 
     /**
      * Each Statistics player's games in each mode, added up - see [playerRecords]. In key order, then mode id order. Each
@@ -216,6 +222,21 @@ interface ScoreDao {
         """,
     )
     suspend fun playerOutcomes(): List<PlayerOutcome>
+
+    /**
+     * Each Statistics player's dice faces and box results, a row a game - see [playerRecords], which adds them up. Only games
+     * that counted them ([ScoreEntry.facesRolled], [ScoreEntry.boxResults]); unordered, and read from the per-mode totals'
+     * index alone, which holds both. SQLite can't add up what's packed in text, so this is the one Statistics read that
+     * comes back a game at a time in full.
+     */
+    @Query(
+        """
+        SELECT playerKey, gameModeId, facesRolled, boxResults FROM scores
+        WHERE (facesRolled != '' OR boxResults != '') AND +playedUnmodified = 1
+            AND playerKey NOT IN (SELECT playerKey FROM dismissed_player_stats)
+        """,
+    )
+    suspend fun playerTallies(): List<PlayerGameTallies>
 
     /** Hides [playerName] from the Statistics screen, as of [atEpochMillis] - see [DismissedPlayerStats]. */
     suspend fun dismissPlayer(playerName: String, atEpochMillis: Long) = putDismissals(listOf(DismissedPlayerStats(playerName, atEpochMillis)))

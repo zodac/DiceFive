@@ -69,7 +69,7 @@ class StatisticsDefaultExpansionTest : UiTest() {
     }
 
     @Test
-    fun `closed cards on screen have their open content built ahead - taking no room and silent - and a tap shows it`() = uiTest(TestScreen(360, 1000)) {
+    fun `closed cards on screen have their open content built ahead - taking no room and silent - and a tap shows it`() = uiTest(TestScreen(360, 1100)) {
         showPlayers(4)
         val builtAhead = compose.onAllNodesWithTag(BUILT_AHEAD_TAG, useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue(builtAhead.isNotEmpty())

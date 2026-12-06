@@ -6,7 +6,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.random.Random
 import kotlinx.coroutines.test.runTest
+import net.zodac.dicefive.model.BoxTally
 import net.zodac.dicefive.model.GameMode
+import net.zodac.dicefive.model.ScoreCategory
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,6 +44,11 @@ class PlayerStatisticsQueryTest {
             val top = scores.max()
             val modeId = modeIds[random.nextInt(modeIds.size)]
             val unmodified = random.nextInt(4) != 0
+            val mode = GameMode.fromId(modeId)
+            // Some games from before faces and boxes were counted; a mode since removed rolled six faces, and had a box since removed.
+            val counted = random.nextInt(5) != 0
+            val faceCount = mode?.dieValues?.last ?: 6
+            val boxIds = mode?.categories?.map { it.id } ?: listOf("ONES", "RETIRED_BOX")
             dao.insertGame(
                 players.mapIndexed { index, name ->
                     ScoreEntry(
@@ -58,6 +65,8 @@ class PlayerStatisticsQueryTest {
                         fourOfAKindScore = 0,
                         gameModeId = modeId,
                         playedUnmodified = unmodified,
+                        facesRolled = if (counted) List(faceCount) { random.nextInt(20) }.joinToString(" ") else "",
+                        boxResults = if (counted) boxIds.joinToString(" ") { "$it:${random.nextInt(2)}:1" } else "",
                     )
                 },
             )
@@ -94,6 +103,17 @@ class PlayerStatisticsQueryTest {
             .sortedWith(compareBy<ScoreEntry> { it.playerKey }.thenByDescending { it.timestampEpochMillis })
             .groupBy { it.playerKey }.values.map { games ->
                 val (current, best) = streaks(games.mapNotNull { it.won })
+                // Each face's count over [counted] games, as long as the longest; each box's results, by id.
+                fun faces(counted: List<ScoreEntry>): List<Int> {
+                    val all = counted.map { it.faceCounts }.filter { it.isNotEmpty() }
+                    return List(all.maxOfOrNull { it.size } ?: 0) { face -> all.sumOf { it.getOrElse(face) { 0 } } }
+                }
+                fun boxes(counted: List<ScoreEntry>): Map<ScoreCategory, BoxTally> = ScoreCategory.entries.mapNotNull { category ->
+                    counted.mapNotNull { it.boxTallies[category.id] }.takeIf { it.isNotEmpty() }?.let { tallies ->
+                        category to BoxTally(tallies.sumOf { it.scored }, tallies.sumOf { it.filled })
+                    }
+                }.toMap()
+                val sixSided = games.filter { GameMode.fromId(it.gameModeId)?.dieValues == 1..6 }
                 PlayerStatistics(
                     playerName = games.first().playerName,
                     firstPlayedEpochMillis = games.minOf { it.timestampEpochMillis },
@@ -106,6 +126,9 @@ class PlayerStatisticsQueryTest {
                     totalScore = games.sumOf { it.score },
                     fiveOfAKindCount = games.sumOf { it.fiveOfAKindCount },
                     soloGames = games.count { it.won == null },
+                    facesRolled = faces(sixSided),
+                    facesLeaveOutOtherDice = (games - sixSided.toSet()).any { it.faceCounts.isNotEmpty() },
+                    boxes = boxes(games),
                     modes = GameMode.entries.mapNotNull { mode ->
                         games.filter { it.gameModeId == mode.id }.takeIf { it.isNotEmpty() }?.let { inMode ->
                             val (modeCurrent, modeBest) = streaks(inMode.mapNotNull { it.won })
@@ -121,6 +144,8 @@ class PlayerStatisticsQueryTest {
                                 firstPlayedEpochMillis = inMode.minOf { it.timestampEpochMillis },
                                 currentWinStreak = modeCurrent,
                                 bestWinStreak = modeBest,
+                                facesRolled = faces(inMode),
+                                boxes = boxes(inMode),
                             )
                         }
                     },
@@ -140,6 +165,9 @@ class PlayerStatisticsQueryTest {
         // Games in a mode since removed count on the card, but have no mode of their own; some modes have streaks of their own.
         assertTrue(expected.all { player -> player.modes.sumOf { it.gamesPlayed } < player.gamesPlayed })
         assertTrue(expected.any { player -> player.modes.any { it.bestWinStreak > 1 } })
+        // D20's twenty faces stay on its own page; Combined has six.
+        assertTrue(expected.all { player -> player.facesRolled.size == 6 && player.facesLeaveOutOtherDice })
+        assertTrue(expected.any { player -> player.modes.any { it.facesRolled.size == 20 } })
         assertEquals(expected, ScoreRepository(dao).playerStatistics())
     }
 

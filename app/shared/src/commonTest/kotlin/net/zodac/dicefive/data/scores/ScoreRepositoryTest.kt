@@ -2,13 +2,16 @@ package net.zodac.dicefive.data.scores
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.runTest
 import net.zodac.dicefive.game.TieBreakStats
 import net.zodac.dicefive.game.nowEpochMillis
+import net.zodac.dicefive.model.BoxTally
 import net.zodac.dicefive.model.GameMode
+import net.zodac.dicefive.model.ScoreCategory
 
 /** Records a score for a test that doesn't care about its tie-break stats - all zero bar the score. */
 private suspend fun ScoreRepository.record(
@@ -21,6 +24,8 @@ private suspend fun ScoreRepository.record(
     gameMode: GameMode = GameMode.STANDARD,
     playedUnmodified: Boolean = true,
     diceRolled: Int = 0,
+    facesRolled: List<Int> = emptyList(),
+    boxes: Map<ScoreCategory, BoxTally> = emptyMap(),
 ) = recordGame(
     listOf(
         PlayerResult(
@@ -38,6 +43,8 @@ private suspend fun ScoreRepository.record(
             won = won,
             isPrimaryPlayer = isPrimaryPlayer,
             diceRolled = diceRolled,
+            facesRolled = facesRolled,
+            boxes = boxes,
         ),
     ),
     gameMode = gameMode,
@@ -196,6 +203,43 @@ class ScoreRepositoryTest {
         // No Standard game, no card on its page; on Stud's and Combined, Bob's card.
         assertEquals(null, bob.forMode(GameMode.STANDARD))
         assertEquals(900, bob.forMode(GameMode.STUD)!!.maxScore)
+    }
+
+    @Test
+    fun `Statistics - dice faces - each mode's page its own - Combined only six-sided dice's - and a game with a modifier on none`() = runTest {
+        val repository = ScoreRepository(InMemoryScoreDao())
+        repository.record("Sam", 120, facesRolled = listOf(1, 2, 3, 4, 5, 6))
+        repository.record("Sam", 150, facesRolled = listOf(10, 0, 0, 0, 0, 1))
+        repository.record("Sam", 300, gameMode = GameMode.TRICOLOUR, facesRolled = listOf(0, 0, 0, 0, 0, 9))
+        repository.record("Sam", 200, gameMode = GameMode.D20, facesRolled = List(20) { 2 })
+        repository.record("Sam", 90, playedUnmodified = false, facesRolled = listOf(99, 99, 99, 99, 99, 99))
+        // A game recorded before faces were counted adds none.
+        repository.record("Sam", 80)
+        val sam = repository.playerStatistics().single()
+        assertEquals(listOf(11, 2, 3, 4, 5, 16), sam.facesRolled)
+        assertTrue(sam.facesLeaveOutOtherDice)
+        assertEquals(listOf(11, 2, 3, 4, 5, 7), sam.forMode(GameMode.STANDARD)!!.facesRolled)
+        assertEquals(List(20) { 2 }, sam.forMode(GameMode.D20)!!.facesRolled)
+
+        val ada = ScoreRepository(InMemoryScoreDao()).apply { record("Ada", 100, facesRolled = listOf(1, 1, 1, 1, 1, 1)) }.playerStatistics().single()
+        assertFalse(ada.facesLeaveOutOtherDice)
+    }
+
+    @Test
+    fun `Statistics - boxes - each mode's page its own - Combined each box's every mode together - and a game with a modifier on none`() = runTest {
+        val repository = ScoreRepository(InMemoryScoreDao())
+        val scored = BoxTally(scored = 1, filled = 1)
+        val zeroed = BoxTally(scored = 0, filled = 1)
+        repository.record("Sam", 120, boxes = mapOf(ScoreCategory.CHANCE to scored, ScoreCategory.ONES to zeroed))
+        repository.record("Sam", 150, boxes = mapOf(ScoreCategory.CHANCE to scored, ScoreCategory.ONES to scored))
+        repository.record("Sam", 300, gameMode = GameMode.THIRD_WIND, boxes = mapOf(ScoreCategory.CHANCE to BoxTally(scored = 2, filled = 3)))
+        repository.record("Sam", 90, playedUnmodified = false, boxes = mapOf(ScoreCategory.CHANCE to zeroed))
+        val sam = repository.playerStatistics().single()
+        assertEquals(mapOf(ScoreCategory.ONES to BoxTally(1, 2), ScoreCategory.CHANCE to BoxTally(4, 5)), sam.boxes)
+        // In card order, whatever order they were recorded in.
+        assertEquals(listOf(ScoreCategory.ONES, ScoreCategory.CHANCE), sam.boxes.keys.toList())
+        assertEquals(mapOf(ScoreCategory.ONES to BoxTally(1, 2), ScoreCategory.CHANCE to BoxTally(2, 2)), sam.forMode(GameMode.STANDARD)!!.boxes)
+        assertEquals(mapOf(ScoreCategory.CHANCE to BoxTally(2, 3)), sam.forMode(GameMode.THIRD_WIND)!!.boxes)
     }
 
     @Test

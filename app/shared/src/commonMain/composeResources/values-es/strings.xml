@@ -1117,6 +1117,34 @@
         <item quantity="one">%1$d partida jugada.</item>
         <item quantity="other">%1$d partidas jugadas.</item>
     </plurals>
+    <string name="stats_tab_games">Partidas</string>
+    <string name="stats_tab_categories">Categorías</string>
+    <string name="stats_tab_dice">Dados</string>
+    <string name="stats_dice_empty">Aún no hay caras de dados en %1$s. Se cuentan las partidas terminadas desde esta actualización.</string>
+    <string name="stats_most_rolled">La que más salió: %1$s</string>
+    <string name="stats_spoken_most_rolled">%1$s. La que más salió: %2$s.</string>
+    <string name="stats_dice_faces">Caras de los dados</string>
+    <string name="stats_dice_faces_six_sided">Caras de los dados (dados de seis caras)</string>
+    <plurals name="stats_spoken_face">
+        <item quantity="one">%2$s salió %1$d vez</item>
+        <item quantity="many">%2$s salió %1$d veces</item>
+        <item quantity="other">%2$s salió %1$d veces</item>
+    </plurals>
+    <string name="stats_spoken_faces">Caras de los dados: %1$s.</string>
+    <string name="stats_spoken_faces_six_sided">Caras de los dados de seis caras: %1$s.</string>
+    <string name="stats_spoken_faces_most">La que más salió: %1$s.</string>
+    <string name="stats_spoken_faces_least">La que menos salió: %1$s.</string>
+    <string name="stats_categories_empty">Aún no hay resultados por categoría en %1$s. Se cuentan las partidas terminadas desde esta actualización.</string>
+    <string name="stats_best_category">Mejor: %1$s</string>
+    <string name="stats_spoken_best_category">%1$s. Mejor categoría: %2$s.</string>
+    <string name="stats_category">Categoría</string>
+    <string name="stats_category_scored">Anotadas</string>
+    <string name="stats_category_rate">Tasa</string>
+    <string name="stats_category_scored_value">%1$d/%2$d</string>
+    <string name="stats_category_rate_value">%1$d\u00A0%</string>
+    <string name="stats_category_targets">Objetivos</string>
+    <string name="stats_spoken_category">%1$s: anotada %2$d de %3$d, %4$d\u00A0%.</string>
+    <string name="stats_spoken_category_best">Mejor categoría.</string>
     <string name="achievements_title">Logros</string>
     <string name="achievements_online_action">Abrir %1$s</string>
     <string name="achievements_earned_count">%1$d de %2$d conseguidos</string>

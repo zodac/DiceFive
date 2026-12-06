@@ -83,6 +83,8 @@ class ScoreQueryPlanTest {
         threeOfAKindScore = 0,
         fourOfAKindScore = 0,
         gameModeId = mode.id,
+        facesRolled = "1 2 0 0 1 1",
+        boxResults = "ONES:1:1 CHANCE:1:1",
     )
 
     @Test
@@ -109,14 +111,14 @@ class ScoreQueryPlanTest {
         assertIndexed("bestUnpostedScore") { bestUnpostedScore(GameMode.STANDARD.id, afterEpochMillis = 0L, maxScore = 1_575) }
 
     @Test
-    fun `Statistics adds up each player's games from an index - and reads their latest name and outcomes from another`() =
+    fun `Statistics adds up each player's games from an index - and reads their latest name, outcomes, and tallies from another`() =
         assertIndexed("playerRecords", wholeIndex = true) { playerRecords() }
 
     @Test
-    fun `Statistics makes three reads however many players there are`() = runTest {
+    fun `Statistics makes four reads however many players there are`() = runTest {
         dao.insertGame((1..20).map { row(GameMode.STANDARD, score = 100 + it, primary = it == 1).copy(playerName = "Player $it", won = it == 1) })
         synchronized(statements) { statements.clear() }
         assertEquals(20, dao.playerRecords().size)
-        assertEquals(3, synchronized(statements) { statements.count { (sql, _) -> sql.trimStart().startsWith("SELECT", ignoreCase = true) && SCORES in sql } })
+        assertEquals(4, synchronized(statements) { statements.count { (sql, _) -> sql.trimStart().startsWith("SELECT", ignoreCase = true) && SCORES in sql } })
     }
 }
