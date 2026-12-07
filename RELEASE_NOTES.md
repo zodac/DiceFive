@@ -1,2 +1,0 @@
-- Added new stats page for dice rolls and scored categories
-- Fixing RGB 'boxes' style incorrectly drawing a frame on each score
