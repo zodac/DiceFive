@@ -5,7 +5,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -17,7 +16,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -325,7 +323,6 @@ fun resetAchievementsScrollMemory() {
  * reacts to a tap or a long press at all - this is meant to stay a hidden tester's shortcut, not
  * something a player stumbles onto by noticing the row reacts to touch.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AchievementsScreen(
     viewModel: AchievementsViewModel,
@@ -994,7 +991,6 @@ private fun AchievementRow(
  * has one. Modes go one to a line, as a name of several words run together with the next would be hard to tell apart.
  * Hands go at most five to a line, so a line that fits all five holds one number's three ([Achievement.FULL_HOUSES_LISTED]).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MissingDialog(item: AchievementItem, modeMessage: String?, onDismiss: () -> Unit) {
     val achievement = item.achievement

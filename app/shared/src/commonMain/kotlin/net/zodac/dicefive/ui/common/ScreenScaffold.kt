@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -152,7 +151,6 @@ fun TwoPanes(
  * title off the bar's centre or onto two lines, so a page can make them smaller.
  * The whole page, app bar included, sees [LocalLandscapePage].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScreenScaffold(
     title: String,
@@ -278,7 +276,6 @@ data class ContentColumn(val maxWidth: Dp, val padding: Dp)
  * Given its page's [contentColumn], a landscape bar spans that column rather than the screen, with its [BackArrow] lined
  * up on the content's start edge as the game screen's is. Without one, or in portrait, it spans the screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageTopBar(
     title: String,

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
@@ -909,7 +908,6 @@ private fun ShareBar(shares: List<Pair<Int, Color>>) {
 
 // FlowRows: at a large font the items no longer fit across, and the last ones drop to a second line rather than
 // overlapping.
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeadlineRow(content: @Composable FlowRowScope.() -> Unit) {
     FlowRow(
@@ -927,8 +925,6 @@ private fun Headline(value: AnnotatedString, label: String) {
         Text(text = label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KeyRow(content: @Composable FlowRowScope.() -> Unit) {
     FlowRow(
