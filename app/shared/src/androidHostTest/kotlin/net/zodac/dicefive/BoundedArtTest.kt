@@ -53,11 +53,38 @@ class BoundedArtTest : UiTest() {
         ShadowLooper.idleMainLooper()
     }
 
-    /** Shows [art] in [node], as a draw of the view does, at 20 x 10 with [margin] past it. */
-    private fun show(node: ArtNode, margin: Float = 0f, art: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) {
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(ImageBitmap(1, 1)), Size(20f, 10f)) {
+    /** Shows [art] in [node], as a draw of the view does, at 20 x 10 with [margin] past it, at [density]. */
+    private fun show(node: ArtNode, margin: Float = 0f, density: Density = Density(1f), art: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) {
+        CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(ImageBitmap(1, 1)), Size(20f, 10f)) {
             node.show(this, margin, art)
         }
+    }
+
+    @Test
+    fun aRedrawAfterTheViewsDrawKeepsTheDensityItWasShownAt() {
+        val parent = FrameLayout(ApplicationProvider.getApplicationContext())
+        val view = View(parent.context)
+        parent.addView(view)
+        val node = ArtNode(view)
+        val seconds = mutableFloatStateOf(0f)
+        // State made this frame isn't yet "changed" by a write: an app's has been around longer.
+        Snapshot.notifyObjectsInitialized()
+        val densities = mutableListOf<Float>()
+        val fontScales = mutableListOf<Float>()
+        // The scope a draw hands over is the view's own, which goes back to its defaults once that draw ends: a redraw
+        // between the view's draws must still be at the density it was shown at, or anything sized in dp shrinks.
+        show(node, density = Density(3f, fontScale = 1.5f)) {
+            seconds.floatValue
+            densities += density
+            fontScales += fontScale
+        }
+
+        seconds.floatValue = 1f
+        applyChanges()
+
+        assertEquals(listOf(3f, 3f), densities)
+        assertEquals(listOf(1.5f, 1.5f), fontScales)
+        node.release()
     }
 
     @Test

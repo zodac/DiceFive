@@ -34,7 +34,9 @@ Each of these fixed a reported stutter. New work must keep them.
     is a `RenderNode` clipped to the art, re-recorded when what it read changes, so neither happens. Give it `overflow` for
     art past its box: a clip cuts off anything further. Art that only fades is cheaper as `PulsingArt`, recorded once.
     Used by a board's background, an animated mat, `CupCanvas` and the three cups with a canvas of their own, a die's
-    `PipShape.CUSTOM`, and Glitch. `BoundedArtTest` holds it.
+    `PipShape.CUSTOM`, and Glitch. `BoundedArtTest` holds it. Its re-recordings run outside the view's draw, so what
+    it keeps from a draw's `DrawScope` is copied, never the scope: kept, the scope's density was back at 1x by the next
+    tick, and every dp in the art shrank between the view's own draws (the RGB boxes' strip, flashing right on a score).
 - **Art that fills the screen gets a layer instead** (`Modifier.redrawsAlone`, on a sibling under what it sits behind): the
     menu's drifting dice, where a node would bound nothing. It saves the recording, not the redraw. `Modifier.clip` is a
     layer too. `RedrawsAloneTest` holds the tray and backdrop to it.

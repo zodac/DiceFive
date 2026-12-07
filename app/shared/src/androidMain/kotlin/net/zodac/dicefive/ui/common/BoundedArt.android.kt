@@ -77,10 +77,14 @@ internal class ArtNode(private val view: View) {
     private var margin = 0f
     private var released = false
 
-    /** Takes on [art] at the size of [scope], [margin] past it each way. Reads nothing that would redraw what draws this. */
+    /**
+     * Takes on [art] at the size of [scope], [margin] past it each way. Reads nothing that would redraw what draws this.
+     * [scope]'s density is copied, never kept: the scope is the view's, back at its defaults (1x) once this draw ends,
+     * and a redraw between the view's draws needs this one's.
+     */
     fun show(scope: DrawScope, margin: Float, art: DrawScope.() -> Unit) {
         this.art = art
-        density = scope
+        if (density.density != scope.density || density.fontScale != scope.fontScale) density = Density(scope.density, scope.fontScale)
         layoutDirection = scope.layoutDirection
         size = scope.size
         this.margin = margin
