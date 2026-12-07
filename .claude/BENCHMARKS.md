@@ -200,6 +200,13 @@ Desktop JVM, warm, in ms. These are relative only: compare within a run.
     it has measured (`measuredOrAverageSize`): a frame's draw is ~5.4 and allocates 44KB at every size.
     Pulling the thumb (warm, compose and layout): ~1.2 a frame at about 3 new rows, ~2.4 at 12, and 4-6 with every row new,
     against ~0.7 for a finger scroll.
+- **Lists after Compose 1.13** (2026-12-08, Robolectric, 411x891dp, warm, a finger scroll of 120 frames timed as
+    touch, compose, layout and the main looper; three runs, each side three times a run, alternating). Foundation 1.13
+    turned on a dynamic default cache window (prefetch ahead) for lazy lists and grids; timed against the same flags off,
+    as 1.12 had them. No difference beyond the run's noise, which swung either way with run order: scroll p95 1.2-5.0
+    against 1.5-9.7 on the Leaderboard (1,000 rows), 2.6-3.1 against 3.1-3.2 on Statistics (40 players), 2.5-6.3
+    against 2.5-6.4 on Achievements; frames over 8ms 0-1 of 360 on the Leaderboard and Statistics, 7-8 on Achievements,
+    either way. Opening each page was 23-111 either way. Nothing to tune.
 - **Recording an always-on frame** (2026-11-05, sandbox emulator, debug build, a scratch Activity's `FrameMetrics`
     `DRAW_DURATION` over 300 idle frames, three runs each; p50 then p95). The only numbers here from real RenderNodes, as
     Robolectric repaints everything each capture. Compare within this list only. CPU recording alone, not the GPU.
