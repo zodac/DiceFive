@@ -7,6 +7,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TooltipState
@@ -26,7 +27,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupPositionProvider
 import kotlinx.coroutines.launch
 import net.zodac.dicefive.resources.Res
 import net.zodac.dicefive.resources.common_show_details
@@ -63,9 +69,6 @@ fun rememberAppTooltipState(persistent: Boolean = false): AppTooltipState {
  * for a screen reader - a tooltip isn't announced, so it can't be the only way to reach what it says.
  * With [focusable] false, a tap outside it reaches what's under it (as well as closing it) instead of only closing it.
  */
-// rememberPlainTooltipPositionProvider is deprecated in favour of rememberTooltipPositionProvider,
-// which doesn't exist yet in material3 1.4.0 - it arrives with the 1.5.0 line. Swap it over then.
-@Suppress("DEPRECATION")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTooltip(
@@ -77,7 +80,7 @@ fun AppTooltip(
     content: @Composable () -> Unit,
 ) {
     TooltipBox(
-        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        positionProvider = rememberAppTooltipPositionProvider(),
         tooltip = {
             // Raised off the dark page by a lighter container, a gold outline and a shadow - branded
             // (gold is the app's one accent) yet plainly not part of the content it floats over. The
@@ -125,6 +128,47 @@ fun AppTooltip(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) = AppTooltip(AnnotatedString(message), modifier, state, enabled, content)
+
+/**
+ * Above the anchor (below when there's no room above), centred on it - or, where centring would run past the window's
+ * edge, lined up with the anchor's edge on that side. The popup doesn't clip to the screen itself (material3 1.5
+ * turned that off), so this provider must keep it inside.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun rememberAppTooltipPositionProvider(): PopupPositionProvider {
+    // Material's placement gives the side (above or below) and keeps that inside the window; the x is ours.
+    val placement = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above)
+    return remember(placement) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize,
+            ): IntOffset {
+                val placed = placement.calculatePosition(anchorBounds, windowSize, layoutDirection, popupContentSize)
+                val x = tooltipX(anchorBounds.left, anchorBounds.right, popupContentSize.width, windowSize.width)
+                return IntOffset(x, placed.y)
+            }
+        }
+    }
+}
+
+/**
+ * Where a tooltip [width] wide starts across a [window], over an anchor from [anchorLeft] to [anchorRight]: centred on
+ * the anchor; started at its left edge if that would run past the window's left, ended at its right edge if past the
+ * right; and, should that still not fit, kept inside the window.
+ */
+internal fun tooltipX(anchorLeft: Int, anchorRight: Int, width: Int, window: Int): Int {
+    val centred = anchorLeft + (anchorRight - anchorLeft - width) / 2
+    val aligned = when {
+        centred < 0 -> anchorLeft
+        centred + width > window -> anchorRight - width
+        else -> centred
+    }
+    return aligned.coerceIn(0, maxOf(0, window - width))
+}
 
 private val TOOLTIP_OUTLINE = 1.dp
 private val TOOLTIP_ELEVATION = 6.dp

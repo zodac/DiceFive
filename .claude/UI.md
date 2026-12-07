@@ -609,7 +609,10 @@ Leaderboard's Combined board.
 - **Every tooltip is `AppTooltip`**, never `TooltipBox` directly.
     - `rememberAppTooltipState()` lets a tap show one.
     - Pass `message`, or `body` for a custom layout.
-    - The deprecated `rememberPlainTooltipPositionProvider` (no replacement until 1.5.0) is suppressed once, there.
+    - It's centred above its anchor (below when there's no room), unless that runs past the window's edge: then it
+        lines up with the anchor's edge on that side (`tooltipX`). Since material3 1.5 the tooltip popup doesn't clip
+        to the screen itself (`clippingEnabled = false`), so a provider that only centres on the anchor hangs past an
+        edge (`AppTooltipPlacementTest`).
     - `TooltipBox`'s anchor merges its content and drops the role, so put `Role.Button` on the tooltip's modifier too.
     - For long lists of rarely-pressed rows, use `OnDemandTooltip`: a plain gesture plus a "Show Details" action until
         first use.
