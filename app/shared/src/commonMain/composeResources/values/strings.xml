@@ -1559,7 +1559,7 @@
     <string name="rules_5x_and_joker_2">Roll another five matching dice after already scoring a `5x`? It earns a **100pts** bonus, on top of whatever category you then score those dice in.</string>
     <string name="rules_5x_and_joker_3">When you score a repeat `5x`, the Joker rule decides where it can go:</string>
     <string name="rules_5x_and_joker_4">The matching *Upper Section* category, if it's still open. Five 4s must go in `Fours`, scored for **20pts**, in addition to the bonus.</string>
-    <string name="rules_5x_and_joker_5">Otherwise, any unscored category outside the *Upper Section*, in addition to the bonus. `Full House`, `Small Straight` and `Large Straight` score their full fixed amount.</string>
+    <string name="rules_5x_and_joker_5">Otherwise, any unscored category outside the *Upper Section*, in addition to the bonus. `Full House`, `Small Straight`, and `Large Straight` score their full fixed amount.</string>
     <string name="rules_5x_and_joker_6">If every category outside the *Upper Section* is already filled, you must score it in an unscored *Upper Section* category for **0pts**, but you still get the **100pts** bonus.</string>
     <string name="rules_tie_breaks_title">Tie Breaks</string>
     <!-- A tab: keep it short. -->
