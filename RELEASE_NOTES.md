@@ -1,2 +1,0 @@
-- Fixed tooltips near the screen edge going off screen
-- Minor fix to the punctuation in some rules text
