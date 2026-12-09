@@ -41,12 +41,14 @@ fun UndoButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modif
             // M3's 48dp minimum touch target, wherever the board has the room for it.
             .sizeIn(minWidth = minSize, minHeight = minSize)
             .boxSurface(boxStyle, shape, BUTTON_CORNER)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        // Outside the glyph's padding, so the lights fill the whole button as they do a box.
         BoxSurfaceLights(boxStyle, BUTTON_CORNER)
-        // The glyph's description names the button: it merges into the clickable Box as one node.
-        BoardButtonIcon(imageVector = Symbols.Undo, contentDescription = stringResource(Res.string.game_undo_cd), tint = iconColor)
+        Box(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+            // The glyph's description names the button: it merges into the clickable Box as one node.
+            BoardButtonIcon(imageVector = Symbols.Undo, contentDescription = stringResource(Res.string.game_undo_cd), tint = iconColor)
+        }
     }
 }

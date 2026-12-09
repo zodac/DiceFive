@@ -304,13 +304,15 @@ private fun TotalsButton(
                     // M3's 48dp minimum touch target, which the glyph alone (when a large font drops the label) is short of.
                     .sizeIn(minWidth = minSize, minHeight = minSize)
                     .boxSurface(boxStyle, shape, TOTALS_CORNER)
-                    .clickable(enabled = opens, role = Role.Button) { toggle() }
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .clickable(enabled = opens, role = Role.Button) { toggle() },
                 contentAlignment = Alignment.Center,
             ) {
+                // Outside the glyph's padding, so the lights fill the whole button as they do a box.
                 BoxSurfaceLights(boxStyle, TOTALS_CORNER)
-                // Decorative: the button's own semantics, above, name it and say the totals.
-                BoardButtonIcon(imageVector = Symbols.Functions, contentDescription = null, tint = color, litHalves = litHalves, litColor = gold)
+                Box(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                    // Decorative: the button's own semantics, above, name it and say the totals.
+                    BoardButtonIcon(imageVector = Symbols.Functions, contentDescription = null, tint = color, litHalves = litHalves, litColor = gold)
+                }
             }
         }
     }

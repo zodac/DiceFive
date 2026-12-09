@@ -25,7 +25,7 @@ import net.zodac.dicefive.ui.style.rememberArtSeconds
 import net.zodac.dicefive.ui.theme.GoldAccent
 
 // The board's buttons (Totals, Undo) drawn as an open box of the player's box style, so they sit in its last row as part
-// of the same card.
+// of the same card. Only RGB's lights move on a button, and Neon's tube and glow are left off it.
 
 /** Each button is its own box, for a texture or a Wave's colour that differs from every category's. */
 private const val BUTTON_SEED = 101
@@ -39,31 +39,41 @@ internal val BoxPaint.isLight: Boolean get() = ink.luminance() < 0.5f
 /** The gold a lit glyph takes on [paint]'s fill: the board's gold, or a darker one on a light fill. */
 internal fun goldOn(paint: BoxPaint): Color = if (paint.isLight) DarkGold else GoldAccent
 
-/** [style]'s open box behind a button of this [shape]: its fill, its texture and its rim, clipped to the shape. */
+/**
+ * [style]'s open box behind a button of this [shape]: its fill, its texture, and its rim, clipped to the shape. A style
+ * that [pulses][ScoreBoxStyle.pulses] (Neon) draws no texture there: a button has no tube and no glow, only the fill.
+ */
 internal fun Modifier.boxSurface(style: ScoreBoxStyle, shape: Shape, corner: Dp): Modifier {
     val paint = style.paint(BoxTone.OPEN)
     return this
         .clip(shape)
         .background(Brush.linearGradient(paint.fill))
-        .drawBehind { with(style) { drawTexture(paint, seed = BUTTON_SEED, lit = true, cornerPx = corner.toPx()) } }
+        .then(
+            if (style.pulses) {
+                Modifier
+            } else {
+                Modifier.drawBehind { with(style) { drawTexture(paint, seed = BUTTON_SEED, lit = true, cornerPx = corner.toPx()) } }
+            },
+        )
         .then(if (style.rimWidth > 0.dp) Modifier.border(style.rimWidth, paint.border, shape) else Modifier)
 }
 
 /**
  * [style]'s moving art over an open box in [paint] (a [tone] of D20's, or neither): RGB's lights, re-recorded in a node of
- * their own as the art clock ticks, and Neon's glow, drawn once and only faded. The art clock runs only at the High
- * animation level, so below it both hold still, as the RGB and Neon dice do. Nothing for a style with neither.
+ * their own as the art clock ticks, and (unless [pulse] is false) Neon's glow, drawn once and only faded. The art clock
+ * runs only at the High animation level, so below it both hold still, as the RGB and Neon dice do. Nothing for a style
+ * with neither.
  */
 @Composable
-internal fun BoxScope.MovingBoxArt(style: ScoreBoxStyle, paint: BoxPaint, tone: BoxTone, seed: Int, corner: Dp) {
-    if (!style.animated && !style.pulses) return
+internal fun BoxScope.MovingBoxArt(style: ScoreBoxStyle, paint: BoxPaint, tone: BoxTone, seed: Int, corner: Dp, pulse: Boolean = true) {
+    if (!style.animated && !(pulse && style.pulses)) return
     val seconds = rememberArtSeconds(MotionGroup.SCORE_BOX)
     if (style.animated) {
         BoundedArt(modifier = Modifier.matchParentSize()) {
             with(style) { drawLights(paint, tone, seed = seed, seconds = seconds.value, cornerPx = corner.toPx()) }
         }
     }
-    if (style.pulses) {
+    if (pulse && style.pulses) {
         val alpha = remember(style, seed, seconds) { derivedStateOf { style.glowAlpha(seconds.value, seed) } }
         PulsingArt(alpha = alpha, modifier = Modifier.matchParentSize()) { glow ->
             with(style) { drawGlow(paint, corner.toPx(), glow) }
@@ -71,7 +81,7 @@ internal fun BoxScope.MovingBoxArt(style: ScoreBoxStyle, paint: BoxPaint, tone: 
     }
 }
 
-/** [style]'s moving art over a button drawn with [boxSurface]. */
+/** [style]'s moving art over a button drawn with [boxSurface]: RGB's lights, never Neon's glow. */
 @Composable
 internal fun BoxScope.BoxSurfaceLights(style: ScoreBoxStyle, corner: Dp) =
-    MovingBoxArt(style, style.paint(BoxTone.OPEN), BoxTone.OPEN, BUTTON_SEED, corner)
+    MovingBoxArt(style, style.paint(BoxTone.OPEN), BoxTone.OPEN, BUTTON_SEED, corner, pulse = false)
