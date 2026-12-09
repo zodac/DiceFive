@@ -24,6 +24,7 @@ NavHost(start = "menu")
     "play/game"    GameScreen, then GameOverScreen and the scorecard review (Continue comes straight here and loads
                    the saved game)
   "scores"  ScoresScreen (the Leaderboard)   "statistics"  "achievements"  "styles"  "rules"
+  "scores/{mode}/{row}"  ScoresScreen opened from Game Over's Leaderboard, at the game's row (over Game Over)
   "tutorial"     GameScreen on a GameViewModel of its own, playing TutorialScript.STANDARD (Rules' How to Play page, or New Game)
   "settings"     SettingsScreen (About and Licences open from links at its foot)
 ```

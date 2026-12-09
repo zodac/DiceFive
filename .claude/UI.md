@@ -124,8 +124,11 @@ palette per M3's mapping. That's what makes `primary`/`onPrimary` and the other 
     picker's closing button.
 - **One filled button per screen**, tonal for the rest (the menu: filled Play, tonal destinations; New Game: filled Start
     Game, tonal tutorial).
-    - Game Over is the one exception: filled Play Again, with outlined Main Menu and Review Scorecards. They are exits
+    - Game Over is the one exception: filled Play Again, with outlined Main Menu, Review, and Leaderboard. They are exits
         from a results screen over the table art, not destinations, and the outline keeps them quieter than the tonal fill.
+        Review and Leaderboard (the detours) share a row over Main Menu and Play Again; Review is spoken "Review
+        Scorecards". Leaderboard is there only for a game on a board (no modifier, not the tutorial), disabled until the
+        game's rows are written. Above 100% font their labels shrink to whole words (`WholeWordsText`).
 - **The menu's Play button splits when a game is saved** (`MenuScreen.PlayButton`).
     - It becomes New Game | Continue: the same 56dp pill cut by a 2dp gap, each half a stock `Button` with straight
         inner edges. Both halves stay filled `primary`, because neither is destructive.
