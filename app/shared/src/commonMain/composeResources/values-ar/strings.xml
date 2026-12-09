@@ -604,7 +604,9 @@
     <string name="game_slot_empty_spoken">فارغة</string>
     <string name="game_die_not_held_slots_full_spoken">غير مثبّت، خانات التثبيت ممتلئة</string>
     <string name="gameover_title">انتهت اللعبة</string>
-    <string name="gameover_review">مراجعة بطاقات النتائج</string>
+    <string name="gameover_review">مراجعة</string>
+    <string name="gameover_review_cd">مراجعة بطاقات النتائج</string>
+    <string name="gameover_leaderboard">لوحة المتصدرين</string>
     <string name="gameover_main_menu">القائمة الرئيسية</string>
     <string name="gameover_play_again">العب مرة أخرى</string>
     <string name="gameover_tutorial_done">أنهيت الدرس التعليمي! ابدأ لعبتك الخاصة متى شئت.</string>
@@ -1120,6 +1122,7 @@
     <string name="common_ok">حسنًا</string>
     <string name="common_combined">الكل معًا</string>
     <string name="scores_title">لوحة المتصدرين</string>
+    <string name="scores_just_played">لُعبت للتو</string>
     <string name="scores_board_label">لوحة المتصدرين</string>
     <string name="scores_board_empty">لا توجد نتائج في %1$s بعد</string>
     <string name="scores_global">عالمية</string>

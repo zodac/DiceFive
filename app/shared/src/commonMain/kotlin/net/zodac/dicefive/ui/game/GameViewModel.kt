@@ -31,6 +31,7 @@ import net.zodac.dicefive.app.Breadcrumbs
 import net.zodac.dicefive.data.achievements.AchievementStore
 import net.zodac.dicefive.data.game.InProgressGameRepository
 import net.zodac.dicefive.data.orNullOnFailure
+import net.zodac.dicefive.data.scores.LeaderboardRow
 import net.zodac.dicefive.data.scores.PlayerResult
 import net.zodac.dicefive.data.scores.ScoreRepository
 import net.zodac.dicefive.data.settings.SettingsRepository
@@ -51,6 +52,7 @@ import net.zodac.dicefive.game.isPlayerOneTurn
 import net.zodac.dicefive.game.localHourOfDay
 import net.zodac.dicefive.game.nowEpochMillis
 import net.zodac.dicefive.game.style.hasNonDefaultStyle
+import net.zodac.dicefive.game.leaderboardRowSeat
 import net.zodac.dicefive.game.toTieBreakStats
 import net.zodac.dicefive.game.wonBy
 import net.zodac.dicefive.model.Achievement
@@ -119,6 +121,14 @@ class GameViewModel(
 
     /** Every score on the Leaderboard as this game began (null until read, or if it can't be): see [newLeaderboardScoreSeats]. */
     val leaderboardScores: StateFlow<Set<Int>?> = _leaderboardScores.asStateFlow()
+
+    private val _leaderboardRow = MutableStateFlow<LeaderboardRow?>(null)
+
+    /**
+     * The finished game's row that Game Over's Leaderboard button opens its board at ([leaderboardRowSeat]'s): null until
+     * the game's rows are written, and for a game on no board.
+     */
+    val leaderboardRow: StateFlow<LeaderboardRow?> = _leaderboardRow.asStateFlow()
 
     /** The read of [leaderboardScores] under way: a new game's cancels the last's, which can't then land over it. */
     private var leaderboardScoresRead: Job? = null
@@ -456,6 +466,7 @@ class GameViewModel(
         // Nothing is recorded during a game, so one read serves it. The tutorial keeps nothing, so marks nothing.
         leaderboardScoresRead?.cancel()
         _leaderboardScores.value = null
+        _leaderboardRow.value = null
         if (tutorial == null) {
             leaderboardScoresRead = viewModelScope.launch { _leaderboardScores.value = orNullOnFailure { scoreRepository.distinctScores(state.gameMode) } }
         }
@@ -941,11 +952,16 @@ class GameViewModel(
             )
         }
         // Every human's row in one write.
-        scoreRepository.recordGame(
+        val rows = scoreRepository.recordGame(
             results,
             gameMode = state.gameMode,
             playedUnmodified = !state.hasModifiers,
         )
+        // The rows are in seat order, humans only: the seat's place among the humans is its row's.
+        val humanSeats = state.players.indices.filter { state.players[it].type == PlayerType.HUMAN }
+        val row = leaderboardRowSeat(state)?.let { seat -> rows.getOrNull(humanSeats.indexOf(seat)) }
+        // Unless a new game has begun meanwhile.
+        if (row != null && _game.value?.isGameOver == true) _leaderboardRow.value = LeaderboardRow(state.gameMode, row)
     }
 
     // Queued and conflated by the repository - see InProgressGameRepository.

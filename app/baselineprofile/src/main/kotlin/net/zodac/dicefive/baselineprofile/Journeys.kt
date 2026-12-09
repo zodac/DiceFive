@@ -699,7 +699,7 @@ internal fun MacrobenchmarkScope.playFinishedGame() {
     // The fireworks are given a moment to start: the profile records the code that ran, not how long they played
     // (they run for GameOverScreen's CELEBRATION_MILLIS, as long as the fanfare).
     Thread.sleep(CELEBRATION_MS)
-    tapTextUntil("Review Scorecards") { device.hasObject(By.text("Scorecards")) }
+    tapTextUntil("Review") { device.hasObject(By.text("Scorecards")) }
     // Another player's tab: the first's name, one row, three quarters of the screen to the right (a name can be anything).
     val firstTab = await(By.text("Player 1"), "the review's first player").visibleBounds
     device.click(device.displayWidth * 3 / 4, firstTab.centerY())

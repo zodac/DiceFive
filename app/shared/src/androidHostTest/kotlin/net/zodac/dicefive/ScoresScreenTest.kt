@@ -30,6 +30,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import net.zodac.dicefive.data.scores.InMemoryScoreDao
+import net.zodac.dicefive.data.scores.LeaderboardRow
 import net.zodac.dicefive.data.scores.SCORES_PAGE_SIZE
 import net.zodac.dicefive.data.scores.ScoreEntry
 import net.zodac.dicefive.data.scores.ScoreRepository
@@ -90,6 +91,29 @@ class ScoresScreenTest : UiTest() {
         waitForIdle()
         onNodeWithContentDescription(name).performClick()
         waitForIdle()
+    }
+
+    private fun ComposeUiTest.stateOf(name: String) =
+        onNodeWithText(name).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+
+    @Test
+    fun openedAtAGamesRowItsBoardIsOnViewAndTheRowAddsJustPlayedToItsDate() = uiTest {
+        // All played at once, so every row's date is the top row's.
+        val rows = (1L..60L).map { rowOf(it, 1_000 - it.toInt(), GameMode.TRICOLOUR).copy(timestampEpochMillis = 1_000L) }
+        show(rows, saved = MutableStateFlow(ModePage.Mode(GameMode.TRICOLOUR)))
+        val date = compose.stateOf("Player1")
+
+        val viewModel = ScoresViewModel(ScoreRepository(InMemoryScoreDao(rows)), target = LeaderboardRow(GameMode.TRICOLOUR, rows[49].uuid))
+        showcase.show {
+            CompositionLocalProvider(LocalGameServices provides NoGameServices) {
+                DiceFiveTheme { ScoresScreen(viewModel = viewModel, onBack = {}) }
+            }
+        }
+        field(modeName(GameMode.TRICOLOUR)).assertExists()
+        // Scrolled to, far down the board.
+        compose.onNodeWithText("Player50").assertIsDisplayed()
+        assertEquals("$date, Just played", compose.stateOf("Player50"))
+        assertEquals(date, compose.stateOf("Player49"))
     }
 
     @Test

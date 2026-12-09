@@ -697,7 +697,9 @@
 
     <!-- Game over page (ui/game/GameOverScreen.kt) -->
     <string name="gameover_title">Game Over</string>
-    <string name="gameover_review">Review Scorecards</string>
+    <string name="gameover_review">Review</string>
+    <string name="gameover_review_cd">Review Scorecards</string>
+    <string name="gameover_leaderboard">Leaderboard</string>
     <string name="gameover_main_menu">Main Menu</string>
     <string name="gameover_play_again">Play Again</string>
     <string name="gameover_tutorial_done">You've finished the tutorial! Start a game of your own whenever you're ready.</string>
@@ -1315,6 +1317,7 @@
 
     <!-- Leaderboard (ui/scores/*) -->
     <string name="scores_title">Leaderboard</string>
+    <string name="scores_just_played">Just played</string>
     <!-- The board's drop-down, at the top: a board for each game mode. -->
     <string name="scores_board_label">Leaderboard</string>
     <string name="scores_board_empty">No scores in %1$s yet</string>

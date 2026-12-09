@@ -26,6 +26,7 @@ import net.zodac.dicefive.LoadedDice
 import net.zodac.dicefive.data.scores.InMemoryScoreDao
 import net.zodac.dicefive.data.scores.ScoreDao
 import net.zodac.dicefive.data.scores.ScoreRepository
+import net.zodac.dicefive.game.leaderboardRowSeat
 import net.zodac.dicefive.model.Difficulty
 import net.zodac.dicefive.model.GameMode
 import net.zodac.dicefive.model.PlayerType
@@ -96,6 +97,47 @@ class GameViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(setOf(900), viewModel.leaderboardScores.value)
     }
+
+    /** Plays every turn to the end: roll once, then take the first open box. */
+    private fun GameViewModel.playToEnd() {
+        while (true) {
+            val state = game.value ?: return
+            if (state.isGameOver) return
+            rollDice()
+            val player = state.currentPlayer ?: return
+            commitScore(state.gameMode.categories.first { player.isOpen(it) })
+        }
+    }
+
+    @Test
+    fun `a finished game's Leaderboard row is its best-placed human's, once written - none with a modifier on, and none once a new game begins`() =
+        runTest(testDispatcher) {
+            val dao = InMemoryScoreDao()
+            val viewModel = gameViewModel(scoreRepository = ScoreRepository(dao), aiDispatcher = testDispatcher)
+            viewModel.setupForm.setPlayerCount(2)
+            viewModel.setupForm.setGameMode(GameMode.QUICKFIRE)
+            viewModel.startGame { "Sam$it" }
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.playToEnd()
+            testDispatcher.scheduler.advanceUntilIdle()
+            val state = assertNotNull(viewModel.game.value)
+            assertTrue(state.isGameOver)
+            val row = assertNotNull(viewModel.leaderboardRow.value)
+            assertEquals(GameMode.QUICKFIRE, row.gameMode)
+            val written = dao.rows().single { it.uuid == row.uuid }
+            assertEquals(state.players[assertNotNull(leaderboardRowSeat(state))].name, written.playerName)
+
+            viewModel.startGame { "Sam$it" }
+            assertNull(viewModel.leaderboardRow.value)
+
+            viewModel.setupForm.setTurnTimer(TurnTimer.SECONDS_120)
+            viewModel.startGame { "Sam$it" }
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.playToEnd()
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertTrue(viewModel.game.value?.isGameOver == true)
+            assertNull(viewModel.leaderboardRow.value)
+        }
 
     @Test
     fun `a game's read of the board can't land over the next game's`() = runTest(testDispatcher) {

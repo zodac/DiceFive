@@ -32,6 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,9 +52,11 @@ import net.zodac.dicefive.model.PlayerState
 import net.zodac.dicefive.model.PlayerType
 import net.zodac.dicefive.resources.Res
 import net.zodac.dicefive.resources.common_tied_rank
+import net.zodac.dicefive.resources.gameover_leaderboard
 import net.zodac.dicefive.resources.gameover_main_menu
 import net.zodac.dicefive.resources.gameover_play_again
 import net.zodac.dicefive.resources.gameover_review
+import net.zodac.dicefive.resources.gameover_review_cd
 import net.zodac.dicefive.resources.gameover_title
 import net.zodac.dicefive.resources.common_done
 import net.zodac.dicefive.resources.gameover_tutorial_done
@@ -67,6 +72,8 @@ import net.zodac.dicefive.ui.common.PageColumn
 import net.zodac.dicefive.ui.common.PageTopBar
 import net.zodac.dicefive.ui.common.SoraFontFamily
 import net.zodac.dicefive.ui.common.TwoPanes
+import net.zodac.dicefive.ui.common.WholeWordsText
+import net.zodac.dicefive.ui.common.isLargeFont
 import net.zodac.dicefive.ui.common.groupReduceMotion
 import net.zodac.dicefive.ui.common.grouped
 import net.zodac.dicefive.ui.common.localised
@@ -99,6 +106,10 @@ fun GameOverScreen(
     // The end of the tutorial: a word to say so, and its two ways out are Done, back to where it was started
     // ([onBackToMenu]), or a new game of the player's own ([onPlayAgain]).
     tutorialFinished: Boolean = false,
+    // Leaderboard, beside Review: shown for a game on a board ([showLeaderboard]), and enabled once its rows are written
+    // ([onLeaderboard] set), opening its mode's board at this game's row.
+    showLeaderboard: Boolean = false,
+    onLeaderboard: (() -> Unit)? = null,
 ) {
     val ranked = TieBreak.rank(state.players)
     // A tie on raw score is now almost always broken by the house rule (see game/TieBreak.kt) -
@@ -188,14 +199,32 @@ fun GameOverScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
                             }
 
-                            // A full-width third action rather than squeezing into the row below - "review the
-                            // board" is a detour on the way to one of the two real exits from this screen, not a
-                            // third option of equal weight with them.
-                            OutlinedButton(
-                                onClick = onReviewScorecards,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = MAIN_ACTION_HEIGHT),
-                            ) {
-                                Text(text = stringResource(Res.string.gameover_review), style = MaterialTheme.typography.titleMedium)
+                            // The detours, in a row of their own over the two real exits from this screen: Review, and -
+                            // for a game on a board - Leaderboard beside it. Review is full width when it's alone.
+                            // "Review" is short so Leaderboard fits beside it; TalkBack hears what it reviews.
+                            val reviewDescription = stringResource(Res.string.gameover_review_cd)
+                            // Half a row each: at a large font a label shrinks (no smaller than at 100%) rather than break mid-word.
+                            val largeFont = LocalDensity.current.isLargeFont
+                            val detourLabel = @Composable { label: String ->
+                                val style = MaterialTheme.typography.titleMedium
+                                if (largeFont) WholeWordsText(text = label, style = style, textAlign = TextAlign.Center) else Text(text = label, style = style)
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                OutlinedButton(
+                                    onClick = onReviewScorecards,
+                                    modifier = Modifier.weight(1f).heightIn(min = MAIN_ACTION_HEIGHT).semantics { contentDescription = reviewDescription },
+                                ) {
+                                    detourLabel(stringResource(Res.string.gameover_review))
+                                }
+                                if (showLeaderboard) {
+                                    OutlinedButton(
+                                        onClick = { onLeaderboard?.invoke() },
+                                        enabled = onLeaderboard != null,
+                                        modifier = Modifier.weight(1f).heightIn(min = MAIN_ACTION_HEIGHT),
+                                    ) {
+                                        detourLabel(stringResource(Res.string.gameover_leaderboard))
+                                    }
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))

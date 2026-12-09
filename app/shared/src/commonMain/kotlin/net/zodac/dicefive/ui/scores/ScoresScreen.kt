@@ -127,6 +127,7 @@ fun ScoresScreen(
                 onPrevious = viewModel::previousPage,
                 onNext = viewModel::nextPage,
                 landscape = landscape,
+                highlight = state.highlight,
                 header = { scrollButtons ->
                     BoardTitle(
                         title = boardName,

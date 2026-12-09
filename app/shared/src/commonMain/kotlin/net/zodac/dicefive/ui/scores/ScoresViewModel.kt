@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.zodac.dicefive.app.AppContainer
 import net.zodac.dicefive.data.orNullOnFailure
+import net.zodac.dicefive.data.scores.LeaderboardRow
 import net.zodac.dicefive.data.scores.LeaderboardSource
 import net.zodac.dicefive.data.scores.SCORES_PAGE_SIZE
 import net.zodac.dicefive.data.scores.ScoreEntry
@@ -42,6 +44,8 @@ data class ScoresUiState(
     /** Whether the board on view has been read yet - until then an empty board means "not known
      * yet", not "no scores", and the screen shows neither the table nor its empty message. */
     val isLoaded: Boolean = false,
+    /** The row the Leaderboard was opened at from Game Over, once found: the table scrolls to it and marks it. */
+    val highlight: Uuid? = null,
 ) {
     /** The page of the board on view, or null until it is read. */
     val board: LeaderboardPage? get() = boards[choice]
@@ -49,11 +53,14 @@ data class ScoresUiState(
 
 /**
  * Reads its boards from [source]: the score repository, or [ScoresWarmUp]'s made-up board. It opens on [savedChoice]'s
- * board once that has loaded, and hands each pick to [saveChoice] to keep.
+ * board once that has loaded, and hands each pick to [saveChoice] to keep. Opened from Game Over at a [target] row, it
+ * opens that row's mode's board instead, at the page that holds the row, which it marks ([ScoresUiState.highlight]);
+ * that isn't a pick, so isn't kept.
  */
 class ScoresViewModel(
     private val source: LeaderboardSource,
     savedChoice: StateFlow<ModePage?> = MutableStateFlow(ModePage.STANDARD),
+    target: LeaderboardRow? = null,
     private val saveChoice: suspend (ModePage) -> Unit = {},
 ) : ViewModel() {
 
@@ -70,7 +77,27 @@ class ScoresViewModel(
     private var selecting: Job? = null
 
     init {
-        selecting = viewModelScope.launch { open(savedChoice.filterNotNull().first()) }
+        selecting = viewModelScope.launch { if (target == null) open(savedChoice.filterNotNull().first()) else openAt(target) }
+    }
+
+    /**
+     * Shows [row]'s mode's board at the page holding [row], marked. A row that's no longer there (the board reset, say)
+     * opens the board's first page, unmarked.
+     */
+    private suspend fun openAt(row: LeaderboardRow) {
+        val choice = ModePage.Mode(row.gameMode)
+        val board = orNullOnFailure { pageHolding(row) } ?: return open(choice)
+        _uiState.update { it.copy(choice = choice, boards = it.boards + (choice to board), isLoaded = true, highlight = row.uuid) }
+    }
+
+    /** The page of [row]'s mode's board that holds [row], read a page at a time from the top; null if none does. */
+    private suspend fun pageHolding(row: LeaderboardRow): LeaderboardPage? {
+        val totalCount = source.totalCountForMode(row.gameMode)
+        for (pageIndex in 0 until pageCount(totalCount)) {
+            val entries = source.pageForMode(row.gameMode, pageIndex)
+            if (entries.any { it.uuid == row.uuid }) return LeaderboardPage(entries, pageIndex, totalCount)
+        }
+        return null
     }
 
     /**
@@ -126,12 +153,14 @@ class ScoresViewModel(
     }
 
     companion object {
-        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+        /** Opened from Game Over at a [target] row, or from the menu with none. */
+        fun factory(container: AppContainer, target: LeaderboardRow? = null): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 ScoresViewModel(
                     source = container.scoreRepository,
                     savedChoice = container.leaderboardChoice,
                     saveChoice = { container.settingsRepository.setLeaderboardChoice(it.stored) },
+                    target = target,
                 )
             }
         }

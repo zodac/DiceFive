@@ -1,7 +1,10 @@
 package net.zodac.dicefive.navigation
 
+import kotlin.uuid.Uuid
 import net.zodac.dicefive.app.UnlockedStyle
+import net.zodac.dicefive.data.scores.LeaderboardRow
 import net.zodac.dicefive.game.style.StyleCategory
+import net.zodac.dicefive.model.GameMode
 import net.zodac.dicefive.ui.style.catalog
 
 /** Route constants for [DiceFiveNavHost]. */
@@ -13,6 +16,19 @@ object Screen {
     const val PLAY_GAME = "play/game"
 
     const val SCORES = "scores"
+
+    /** The Leaderboard opened from Game Over at a row: "scores/standard/<the row's uuid in hex>". */
+    const val SCORES_AT_ROW = "$SCORES/{mode}/{row}"
+
+    /** [SCORES_AT_ROW] for [row]. */
+    fun scoresAtRow(row: LeaderboardRow): String = "$SCORES/${row.gameMode.id}/${row.uuid.toHexString()}"
+
+    /** The row a [SCORES_AT_ROW] route names by its [mode] and [row] arguments, or null if it names none this build knows. */
+    fun leaderboardRow(mode: String?, row: String?): LeaderboardRow? {
+        val gameMode = mode?.let(GameMode::fromId) ?: return null
+        val uuid = row?.let { runCatching { Uuid.parseHex(it) }.getOrNull() } ?: return null
+        return LeaderboardRow(gameMode, uuid)
+    }
     const val STATISTICS = "statistics"
     const val ACHIEVEMENTS = "achievements"
     const val SETTINGS = "settings"

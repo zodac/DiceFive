@@ -2,6 +2,7 @@ package net.zodac.dicefive.data.scores
 
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
@@ -65,38 +66,38 @@ class ScoreRepository(
      * Records one finished game's human players ([results]) in a single write: all of them or none. With each, which
      * [gameMode] it was played in, and whether it ran under that mode's own rules ([ScoreEntry.playedUnmodified]); the two
      * decide whether it is on the Leaderboard ([ScoreEntry.onLeaderboard]). A player dismissed from the Statistics
-     * screen is shown there again.
+     * screen is shown there again. Returns each result's row ([ScoreEntry.uuid]), in [results]' order.
      */
     suspend fun recordGame(
         results: List<PlayerResult>,
         gameMode: GameMode = GameMode.STANDARD,
         playedUnmodified: Boolean = true,
         timestampEpochMillis: Long = nowEpochMillis(),
-    ) {
-        if (results.isEmpty()) return
-        scoreDao.insertGame(
-            results.map { result ->
-                ScoreEntry(
-                    playerName = result.playerName,
-                    score = result.stats.score,
-                    timestampEpochMillis = timestampEpochMillis,
-                    won = result.won,
-                    isPrimaryPlayer = result.isPrimaryPlayer,
-                    fiveOfAKindCount = result.stats.fiveOfAKindCount,
-                    zeroedCategoryCount = result.stats.zeroedCategoryCount,
-                    upperSectionTotal = result.stats.upperSectionTotal,
-                    chanceScore = result.stats.chance,
-                    threeOfAKindScore = result.stats.threeOfAKind,
-                    fourOfAKindScore = result.stats.fourOfAKind,
-                    gameModeId = gameMode.id,
-                    playedUnmodified = playedUnmodified,
-                    diceRolled = result.diceRolled,
-                    facesRolled = encodeFaces(result.facesRolled),
-                    boxResults = encodeBoxes(result.boxes.mapKeys { (category, _) -> category.id }),
-                )
-            },
-        )
+    ): List<Uuid> {
+        if (results.isEmpty()) return emptyList()
+        val entries = results.map { result ->
+            ScoreEntry(
+                playerName = result.playerName,
+                score = result.stats.score,
+                timestampEpochMillis = timestampEpochMillis,
+                won = result.won,
+                isPrimaryPlayer = result.isPrimaryPlayer,
+                fiveOfAKindCount = result.stats.fiveOfAKindCount,
+                zeroedCategoryCount = result.stats.zeroedCategoryCount,
+                upperSectionTotal = result.stats.upperSectionTotal,
+                chanceScore = result.stats.chance,
+                threeOfAKindScore = result.stats.threeOfAKind,
+                fourOfAKindScore = result.stats.fourOfAKind,
+                gameModeId = gameMode.id,
+                playedUnmodified = playedUnmodified,
+                diceRolled = result.diceRolled,
+                facesRolled = encodeFaces(result.facesRolled),
+                boxResults = encodeBoxes(result.boxes.mapKeys { (category, _) -> category.id }),
+            )
+        }
+        scoreDao.insertGame(entries)
         wrote()
+        return entries.map { it.uuid }
     }
 
     override suspend fun page(pageIndex: Int, pageSize: Int): List<ScoreEntry> =

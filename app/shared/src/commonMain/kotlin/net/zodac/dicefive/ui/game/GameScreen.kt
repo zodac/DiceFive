@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,8 +61,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.zodac.dicefive.app.ResumeAttempt
+import net.zodac.dicefive.data.scores.LeaderboardRow
 import net.zodac.dicefive.data.settings.SavedStyles
 import net.zodac.dicefive.game.ProjectedHand
+import net.zodac.dicefive.game.leaderboardRowSeat
 import net.zodac.dicefive.game.newLeaderboardScoreSeats
 import net.zodac.dicefive.game.TutorialStep
 import net.zodac.dicefive.model.GameMode
@@ -129,11 +132,14 @@ fun GameScreen(
     onBackToMenu: () -> Unit = {},
     // The tutorial's Game Over offers a game of the player's own in place of Play Again.
     onNewGame: () -> Unit = {},
+    // Game Over's Leaderboard: the finished game's board, at its row.
+    onOpenLeaderboard: (LeaderboardRow) -> Unit = {},
 ) {
     val state by viewModel.game.collectAsStateWithLifecycle()
     val tutorialStep by viewModel.tutorialStep.collectAsStateWithLifecycle()
     val tutorialTurn by viewModel.tutorialTurn.collectAsStateWithLifecycle()
     val canUndo by viewModel.canUndo.collectAsStateWithLifecycle()
+    val leaderboardRow by viewModel.leaderboardRow.collectAsStateWithLifecycle()
     val leaderboardScores by viewModel.leaderboardScores.collectAsStateWithLifecycle()
     val confirmBeforeLeaving by viewModel.confirmBeforeLeavingGame.collectAsStateWithLifecycle()
     val superuserModeActive by viewModel.superuserModeActive.collectAsStateWithLifecycle()
@@ -151,8 +157,9 @@ fun GameScreen(
     // next time this game finishes.
     var reviewingScorecards by remember { mutableStateOf(false) }
     // Whether this game's celebration (fanfare and fireworks) has already played, so coming back
-    // from the scorecard review doesn't replay it. Reset along with the review.
-    var celebrated by remember { mutableStateOf(false) }
+    // from the scorecard review or the Leaderboard doesn't replay it. Reset along with the review. Saved, since the
+    // Leaderboard is another page, and this one leaves composition while it's open.
+    var celebrated by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(currentState.isGameOver) {
         if (!currentState.isGameOver) {
             reviewingScorecards = false
@@ -240,6 +247,8 @@ fun GameScreen(
                     modifier = modifier,
                     celebrate = !celebrated,
                     onCelebrated = { celebrated = true },
+                    showLeaderboard = !viewModel.isTutorial && leaderboardRowSeat(currentState) != null,
+                    onLeaderboard = leaderboardRow?.let { row -> { onOpenLeaderboard(row) } },
                 )
             }
             return@CompositionLocalProvider

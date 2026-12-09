@@ -4,6 +4,7 @@ import androidx.room.RoomRawQuery
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import net.zodac.dicefive.data.scores.DismissedPlayerStats
+import net.zodac.dicefive.data.scores.LeaderboardRow
 import net.zodac.dicefive.data.scores.PlayerGameTallies
 import net.zodac.dicefive.data.scores.PlayerLatestName
 import net.zodac.dicefive.data.scores.PlayerModeTotals
@@ -226,6 +228,39 @@ class ScoresViewModelTest {
         assertEquals(standard, ModePage.parse("retired_mode"))
         assertEquals(ModePage.Combined, ModePage.parse("combined"))
         assertEquals(GameMode.TRICOLOUR.id, mode(GameMode.TRICOLOUR).stored)
+    }
+
+    @Test
+    fun `opened at a row, it opens the row's mode's board at the page holding it, marked - and keeps no pick`() = runTest(testDispatcher) {
+        val rows = (1..SCORES_PAGE_SIZE + 5).map { entry(it.toLong(), it, GameMode.TRICOLOUR) }
+        // The lowest score: on the second page.
+        val row = rows.first()
+        val kept = mutableListOf<ModePage>()
+        val viewModel = ScoresViewModel(
+            ScoreRepository(ListScoreDao(rows + entry(5_000, 50, GameMode.STANDARD))),
+            saveChoice = { kept += it },
+            target = LeaderboardRow(GameMode.TRICOLOUR, row.uuid),
+        )
+        advanceUntilIdle()
+        val state = viewModel.uiState.value
+        assertTrue(state.isLoaded)
+        assertEquals(mode(GameMode.TRICOLOUR), state.choice)
+        assertEquals(1, viewModel.board(mode(GameMode.TRICOLOUR)).pageIndex)
+        assertTrue(viewModel.board(mode(GameMode.TRICOLOUR)).entries.any { it.uuid == row.uuid })
+        assertEquals(row.uuid, state.highlight)
+        assertEquals(emptyList(), kept)
+    }
+
+    @Test
+    fun `opened at a row that's gone, it opens the row's mode's board at its top, unmarked`() = runTest(testDispatcher) {
+        val viewModel = ScoresViewModel(
+            ScoreRepository(ListScoreDao(listOf(entry(1, 200, GameMode.STUD)))),
+            target = LeaderboardRow(GameMode.STUD, entry(2, 100, GameMode.STUD).uuid),
+        )
+        advanceUntilIdle()
+        assertEquals(mode(GameMode.STUD), viewModel.uiState.value.choice)
+        assertEquals(0, viewModel.board(mode(GameMode.STUD)).pageIndex)
+        assertNull(viewModel.uiState.value.highlight)
     }
 
     @Test

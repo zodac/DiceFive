@@ -174,13 +174,26 @@ private fun NavGraphBuilder.pages(navController: NavHostController, container: A
                     }
                 }
             }
-            GameScreen(viewModel = gameViewModel, onBackToMenu = backToMenu)
+            GameScreen(
+                viewModel = gameViewModel,
+                onBackToMenu = backToMenu,
+                // Over Game Over, so Back returns to it.
+                onOpenLeaderboard = { row -> navigate(Screen.scoresAtRow(row)) },
+            )
         }
     }
 
     composable(Screen.SCORES) {
         ScoresScreen(
             viewModel = viewModel(factory = ScoresViewModel.factory(container)),
+            onBack = navigateUp,
+        )
+    }
+    composable(Screen.SCORES_AT_ROW) { backStackEntry ->
+        val arguments = backStackEntry.savedStateHandle
+        val row = Screen.leaderboardRow(arguments.get<String>("mode"), arguments.get<String>("row"))
+        ScoresScreen(
+            viewModel = viewModel(factory = ScoresViewModel.factory(container, row)),
             onBack = navigateUp,
         )
     }

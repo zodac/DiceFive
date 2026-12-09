@@ -519,7 +519,9 @@
     <string name="game_slot_empty_spoken">Vacía</string>
     <string name="game_die_not_held_slots_full_spoken">No conservado, ranuras llenas</string>
     <string name="gameover_title">Fin de la partida</string>
-    <string name="gameover_review">Ver tarjetas</string>
+    <string name="gameover_review">Revisar</string>
+    <string name="gameover_review_cd">Ver tarjetas</string>
+    <string name="gameover_leaderboard">Clasificación</string>
     <string name="gameover_main_menu">Menú principal</string>
     <string name="gameover_play_again">Jugar de nuevo</string>
     <string name="gameover_tutorial_done">¡Has terminado el tutorial! Empieza una partida propia cuando quieras.</string>
@@ -1011,6 +1013,7 @@
     <string name="common_ok">Aceptar</string>
     <string name="common_combined">Combinada</string>
     <string name="scores_title">Clasificación</string>
+    <string name="scores_just_played">Recién jugada</string>
     <string name="scores_board_label">Clasificación</string>
     <string name="scores_board_empty">Aún no hay puntuaciones en %1$s</string>
     <string name="scores_global">Global</string>

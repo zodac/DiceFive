@@ -1,6 +1,14 @@
 package net.zodac.dicefive.ui.scores
 
 import androidx.compose.foundation.background
+import net.zodac.dicefive.resources.scores_just_played
+import kotlinx.coroutines.flow.first
+import kotlin.uuid.Uuid
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,6 +99,9 @@ private val PODIUM_END_EXTRA_PADDING = 4.dp
 private val PODIUM_ROW_GAP = 4.dp
 
 
+/** The gold outline round the row the Leaderboard was opened at from Game Over. */
+private val HIGHLIGHT_BORDER_WIDTH = 1.5.dp
+
 /** The padding above and below an ordinary (non-podium) row's text. */
 private val PLAIN_ROW_VERTICAL_PADDING = 3.dp
 
@@ -133,6 +144,9 @@ internal val LANDSCAPE_TABLE_WIDTH = 640.dp
  * its mode's colour and the long press adds the mode.
  * A board with no scores shows [emptyText] instead of the card.
  *
+ * A [highlight] row on the page (the game Game Over opened the Leaderboard from) opens scrolled to the middle of the card
+ * and outlined in gold, and its long press and spoken state add "Just played".
+ *
  * Every board uses this, so every board looks and behaves alike: the card is as tall as its rows, growing with them until
  * it has the page and then scrolling inside, and its page controls are under it, in a row whose height is reserved
  * whether or not there is anywhere to page to (a board with one page ends where one with two does). In [landscape] the
@@ -146,6 +160,7 @@ fun ColumnScope.LeaderboardTable(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     landscape: Boolean,
+    highlight: Uuid? = null,
     header: @Composable ColumnScope.(scrollButtons: (@Composable () -> Unit)?) -> Unit,
 ) {
     if (board.entries.isEmpty()) {
@@ -160,7 +175,17 @@ fun ColumnScope.LeaderboardTable(
     val endsOnPodium = ranked.last().rank <= PODIUM_RANKS
     Card(modifier = Modifier.widthIn(max = if (landscape) LANDSCAPE_TABLE_WIDTH else Dp.Infinity).fillMaxWidth().weight(1f, fill = false)) {
         Column(modifier = Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = if (endsOnPodium) 8.dp + PODIUM_END_EXTRA_PADDING else 8.dp)) {
-            val listState = rememberLazyListState()
+            val highlightIndex = remember(ranked, highlight) { ranked.indexOfFirst { it.entry.uuid == highlight }.takeIf { it >= 0 } }
+            // On the highlighted row from the first frame, rather than at the top and then scrolled.
+            val listState = rememberLazyListState(initialFirstVisibleItemIndex = highlightIndex ?: 0)
+            // Then moved to the middle of the card, once its height is known; the list's own end stops it short.
+            LaunchedEffect(listState) {
+                val index = highlightIndex ?: return@LaunchedEffect
+                val layout = snapshotFlow { listState.layoutInfo }.first { info -> info.visibleItemsInfo.any { it.index == index } }
+                val item = layout.visibleItemsInfo.first { it.index == index }
+                val viewport = layout.viewportEndOffset - layout.viewportStartOffset
+                listState.scrollBy((item.offset + item.size / 2 - viewport / 2).toFloat())
+            }
             // The arrows are there whenever the scrollbar is.
             val scrolls by remember(listState) { derivedStateOf { listState.canScrollForward || listState.canScrollBackward } }
             val scope = rememberCoroutineScope()
@@ -195,8 +220,15 @@ fun ColumnScope.LeaderboardTable(
             // No divider under the headings - it would cut across the top of a podium row's rounded background. The
             // header cells' own colour and weight already separate them from the rows.
             Spacer(modifier = Modifier.height(4.dp))
-            // A new page starts at its top, not wherever the last one was scrolled to.
-            LaunchedEffect(board.pageIndex) { listState.scrollToItem(0) }
+            // A new page starts at its top, not wherever the last one was scrolled to. The first page shown keeps its place:
+            // the highlighted row's, or the top.
+            var shownPage by remember { mutableIntStateOf(board.pageIndex) }
+            LaunchedEffect(board.pageIndex) {
+                if (board.pageIndex != shownPage) {
+                    shownPage = board.pageIndex
+                    listState.scrollToItem(0)
+                }
+            }
             Box(modifier = Modifier.fillMaxWidth()) {
                 LazyColumn(
                     state = listState,
@@ -211,6 +243,7 @@ fun ColumnScope.LeaderboardTable(
                             entry = rankedEntry.entry,
                             striped = index % 2 == 1,
                             combined = combined,
+                            highlighted = index == highlightIndex,
                         )
                     }
                 }
@@ -322,6 +355,7 @@ private fun ScoreRow(
     entry: ScoreEntry,
     striped: Boolean,
     combined: Boolean,
+    highlighted: Boolean = false,
 ) {
     val onPodium = rank <= PODIUM_RANKS
     val accent = podiumAccent(rank)
@@ -335,8 +369,11 @@ private fun ScoreRow(
     val mode = if (combined) entry.gameMode else null
     val modeName = if (combined) mode?.let { stringResource(it.displayName) } ?: entry.gameModeId else null
 
+    // The outline's spoken twin, and a line of the long press.
+    val justPlayed = if (highlighted) stringResource(Res.string.scores_just_played) else null
+
     // Built on a long press only: see OnDemandTooltip.
-    OnDemandTooltip(message = { formatTimestamp(entry.timestampEpochMillis).let { if (modeName != null) "$it\n$modeName" else it } }) {
+    OnDemandTooltip(message = { listOfNotNull(formatTimestamp(entry.timestampEpochMillis), modeName, justPlayed).joinToString("\n") }) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -356,6 +393,7 @@ private fun ScoreRow(
                         else -> Color.Transparent
                     },
                 )
+                .then(if (highlighted) Modifier.border(HIGHLIGHT_BORDER_WIDTH, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier)
                 .padding(horizontal = 8.dp, vertical = if (onPodium) 6.dp else PLAIN_ROW_VERTICAL_PADDING),
             verticalAlignment = Alignment.CenterVertically,
         ) {
