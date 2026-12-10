@@ -1,3 +1,0 @@
-- Added a Leaderboard button to the Game Over screen, opening the board at the game just played
-- `Historian` achievement now needs every score from 251 to 275, rather than 251 to 300
-- Fixed the Neon styles pulsing on the Totals and Undo buttons, and the RGB styles lighting inside their edge
