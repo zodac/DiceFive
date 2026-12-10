@@ -77,9 +77,15 @@ class PlayConsoleExportTest {
         }
         for (achievement in onPlay) {
             val type = achievement.playType as? PlayAchievementType.Incremental ?: continue
-            assertTrue("$achievement: $type", type.steps in 2..PLAY_MAX_STEPS && type.steps * type.perStep >= achievement.target)
+            // The whole target reaches every step, and no fewer than all of it does.
+            assertTrue("$achievement: $type", type.steps in 2..PLAY_MAX_STEPS && type.stepsFor(achievement.target) == type.steps)
+            assertTrue("$achievement: $type", type.stepsFor(achievement.target - 1) < type.steps)
         }
         assertEquals(PlayAchievementType.Incremental(steps = 10_000, perStep = 10), Achievement.PROFESSIONAL_ROLLER.playType)
+        // Historian was published with 50 steps for 50 scores, which can't change: its 25 scores are 2 steps each.
+        val historian = PlayAchievementType.Incremental(steps = 50, stepsEach = 2)
+        assertEquals(historian, Achievement.HISTORIAN.playType)
+        assertEquals(listOf(0, 2, 48, 50, 50), listOf(0, 1, 24, 25, 26).map(historian::stepsFor))
         assertEquals(PlayAchievementType.Standard, Achievement.UNTOUCHABLE.playType)
         // Full Houses was published on Play as standard, which can't change: Play only gets the unlock.
         assertEquals(PlayAchievementType.Standard, Achievement.FULL_HOUSES.playType)

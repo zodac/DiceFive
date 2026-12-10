@@ -232,7 +232,7 @@ class PlayGamesServices private constructor(private val application: Application
         val achievement = achievementsById[achievementId] ?: return true
         val playId = playAchievementIds[achievement] ?: return true
         val type = achievement.playType as? PlayAchievementType.Incremental ?: return true
-        val playSteps = (steps / type.perStep).coerceAtMost(type.steps)
+        val playSteps = type.stepsFor(steps)
         if (playSteps > 0) PlayGames.getAchievementsClient(activity).setSteps(playId, playSteps)
         return true
     }

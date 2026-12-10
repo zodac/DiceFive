@@ -643,13 +643,14 @@ class AchievementEngineTest {
         assertEquals(AchievementProgress(Achievement.TALLY, 2, 3), newScore.progressed.single { it.achievement == Achievement.TALLY })
         assertFalse(evaluate(finishedGame(player(total = 6)), context(setOf(5, 6))).progressed.any { it.achievement == Achievement.TALLY })
 
-        // Every band's target matches the size of its range, and the bands tile 5 to 300 without gaps or overlap.
+        // Every band's target matches the size of its range, and the bands tile 5 to 275 without gaps or overlap.
         val bands = Achievement.entries.filter { it.scoreBand != null }
         assertEquals(6, bands.size)
         bands.forEach { assertEquals(it.scoreBand!!.count(), it.target, it.name) }
         assertEquals(46, Achievement.TALLY.target)
         assertEquals(50, Achievement.BOOKKEEPER.target)
-        assertEquals((5..300).toSet(), bands.mapNotNull { it.scoreBand }.flatten().toSet())
+        assertEquals(25, Achievement.HISTORIAN.target)
+        assertEquals((5..275).toSet(), bands.mapNotNull { it.scoreBand }.flatten().toSet())
     }
 
     @Test

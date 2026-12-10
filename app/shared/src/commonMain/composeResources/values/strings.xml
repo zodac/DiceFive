@@ -328,7 +328,7 @@
     <string name="achievement_archivist_title">Archivist</string>
     <string name="achievement_archivist_description">Record every score from 201 to 250 on the `Standard` leaderboard</string>
     <string name="achievement_historian_title">Historian</string>
-    <string name="achievement_historian_description">Record every score from 251 to 300 on the `Standard` leaderboard</string>
+    <string name="achievement_historian_description">Record every score from 251 to 275 on the `Standard` leaderboard</string>
     <string name="achievement_completionist_title">Completionist</string>
     <string name="achievement_completionist_description">Unlock every other achievement</string>
     <string name="achievement_are_you_a_developer_title">Are You A Developer?</string>

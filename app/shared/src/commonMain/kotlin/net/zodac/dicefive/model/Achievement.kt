@@ -1117,7 +1117,7 @@ enum class Achievement(
         "historian",
         Res.string.achievement_historian_title,
         Res.string.achievement_historian_description,
-        AchievementCategory.COLLECTION, target = 50, scoreBand = 251..300, progressStepSize = 1, impossibleIn = setOf(GameMode.TRICOLOUR, GameMode.THIRD_WIND, GameMode.STUD, GameMode.D20, GameMode.HIT_LIST, GameMode.QUICKFIRE),
+        AchievementCategory.COLLECTION, target = 25, scoreBand = 251..275, progressStepSize = 1, impossibleIn = setOf(GameMode.TRICOLOUR, GameMode.THIRD_WIND, GameMode.STUD, GameMode.D20, GameMode.HIT_LIST, GameMode.QUICKFIRE),
     ),
     COMPLETIONIST(
         "completionist",

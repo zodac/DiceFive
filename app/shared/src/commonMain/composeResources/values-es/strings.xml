@@ -253,7 +253,7 @@
     <string name="achievement_archivist_title">Archivista</string>
     <string name="achievement_archivist_description">Registra todas las puntuaciones del 201 al 250 en la clasificación `Estándar`</string>
     <string name="achievement_historian_title">Historiador</string>
-    <string name="achievement_historian_description">Registra todas las puntuaciones del 251 al 300 en la clasificación `Estándar`</string>
+    <string name="achievement_historian_description">Registra todas las puntuaciones del 251 al 275 en la clasificación `Estándar`</string>
     <string name="achievement_completionist_title">Completista</string>
     <string name="achievement_completionist_description">Desbloquea todos los demás logros</string>
     <string name="achievement_are_you_a_developer_title">¿Eres desarrollador?</string>
