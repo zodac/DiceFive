@@ -95,8 +95,10 @@ app/android/src/play/.../online/  PlayGamesServices, PlayGamesIds, PlayGamesAchi
     (`PlayGamesIdsTest`).
 - **Published types and steps never change.** Full Houses was published as standard, so it's in `PUBLISHED_STANDARD`
     and Play gets only its unlock (30 hands in the game). A target that grows past Play's steps scales each step
-    instead: Well Rolled's 10,000 steps are 5 dice each since it went to 50,000. Check a new incremental achievement's
-    type and steps in Play Console before publishing: a mismatch fails every unlock silently.
+    instead: Well Rolled's 10,000 steps are 5 dice each since it went to 50,000. A target that shrinks makes each one
+    worth several steps (`PUBLISHED_STEPS`): Historian's 25 scores are 2 of its 50 steps each since it went from
+    251-300 to 251-275. Check a new incremental achievement's type and steps in Play Console before publishing: a
+    mismatch fails every unlock silently.
 - **Points** by tier (`PlayConsoleAchievements.kt`, test sources): trivial 5, easy 10, medium 15, hard 25, very hard
     45, extreme 70, Completionist 100, every Easter egg 5. That spends all 2,000 (`PlayConsoleExportTest`), so a new
     achievement needs points freed first.

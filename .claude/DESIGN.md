@@ -473,9 +473,10 @@ they open on, then **Combined**, every mode's games together, last (a divider af
         (`GETTING_COMFORTABLE`/`"getting_comfortable"`). `AchievementEngineTest` enforces it.
     - String keys follow the constant: `achievement_<constant>_title`.
 - **Player 1 only.** Other humans are opponents like CPUs. Two exceptions:
-    - The ledger (score-band achievements Tally to Historian: every score in a 50-point band) reads the whole device's
-        Standard board, and is earned in Standard only. From 1.5.0; Tricolour scores counted before, so progress can drop
-        on update, though an earned one stays earned.
+    - The ledger (score-band achievements Tally to Historian: every score in a band, 50 points wide but for Tally's 5-50
+        and Historian's 251-275) reads the whole device's Standard board, and is earned in Standard only. From 1.5.0;
+        Tricolour scores counted before, so progress can drop on update, though an earned one stays earned. Historian was
+        251-300 until 1.9.1.
     - Professional Roller (career points) sums player 1's rows (`ScoreEntry.isPrimaryPlayer`, set from the seat, never
         from a name).
 - **Rules.**
