@@ -45,10 +45,10 @@ import net.zodac.dicefive.resources.licences_title
 import net.zodac.dicefive.resources.settings_already_developer
 import net.zodac.dicefive.resources.settings_confirm_leaving
 import net.zodac.dicefive.resources.settings_graphics
-import net.zodac.dicefive.resources.settings_tricolour_marks
 import net.zodac.dicefive.resources.settings_import_progress_confirm
 import net.zodac.dicefive.resources.settings_import_progress_message
 import net.zodac.dicefive.resources.settings_import_progress_title
+import net.zodac.dicefive.resources.settings_now_developer
 import net.zodac.dicefive.resources.settings_reset_action
 import net.zodac.dicefive.resources.settings_reset_leaderboard
 import net.zodac.dicefive.resources.settings_reset_leaderboard_description
@@ -58,6 +58,7 @@ import net.zodac.dicefive.resources.settings_reset_leaderboard_title
 import net.zodac.dicefive.resources.settings_sound
 import net.zodac.dicefive.resources.settings_steps_from_developer
 import net.zodac.dicefive.resources.settings_title
+import net.zodac.dicefive.resources.settings_tricolour_marks
 import net.zodac.dicefive.resources.settings_version
 import net.zodac.dicefive.resources.settings_vibration
 import net.zodac.dicefive.ui.common.DiceFiveDialog
@@ -191,10 +192,18 @@ fun SettingsScreen(
 
     val platform = LocalPlatformServices.current
     val alreadyDeveloper = stringResource(Res.string.settings_already_developer)
+    val nowDeveloper = stringResource(Res.string.settings_now_developer)
     // Index 0 is steps-away 1: resolved in composition, as the plural form and numerals need it.
     val stepsAway = (1 until SettingsViewModel.VERSION_TAP_TARGET).map { pluralStringResource(Res.plurals.settings_steps_from_developer, it, it) }
     LaunchedEffect(viewModel) {
-        viewModel.versionTapMessages.collect { steps -> platform.showTransientMessage(if (steps == 0) alreadyDeveloper else stepsAway[steps - 1]) }
+        viewModel.versionTapMessages.collect { message ->
+            val text = when (message) {
+                is VersionTapMessage.StepsAway -> stepsAway[message.steps - 1]
+                VersionTapMessage.NowDeveloper -> nowDeveloper
+                VersionTapMessage.AlreadyDeveloper -> alreadyDeveloper
+            }
+            platform.showTransientMessage(text)
+        }
     }
     val progressFiles = platform.progressFiles
     val progressFilesStatus by viewModel.progressFilesStatus.collectAsStateWithLifecycle()

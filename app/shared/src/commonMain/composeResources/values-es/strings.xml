@@ -641,6 +641,7 @@
     <string name="settings_title">Ajustes</string>
     <string name="settings_version">Versión %1$s</string>
     <string name="settings_already_developer">¡Ya eres desarrollador!</string>
+    <string name="settings_now_developer">¡Ahora eres desarrollador!</string>
     <plurals name="settings_steps_from_developer">
         <item quantity="one">Estás a %1$d paso de ser desarrollador</item>
         <item quantity="other">Estás a %1$d pasos de ser desarrollador</item>

@@ -726,6 +726,7 @@
     <string name="settings_title">الإعدادات</string>
     <string name="settings_version">الإصدار %1$s</string>
     <string name="settings_already_developer">أنت مطوّر بالفعل!</string>
+    <string name="settings_now_developer">أصبحت الآن مطوّرًا!</string>
     <plurals name="settings_steps_from_developer">
         <item quantity="zero">أنت على بُعد %1$d خطوة من أن تصبح مطوّرًا</item>
         <item quantity="one">أنت على بُعد %1$d خطوة من أن تصبح مطوّرًا</item>
