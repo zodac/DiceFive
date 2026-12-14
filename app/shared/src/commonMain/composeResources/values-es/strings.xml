@@ -527,6 +527,7 @@
     <string name="gameover_tutorial_done">¡Has terminado el tutorial! Empieza una partida propia cuando quieras.</string>
     <string name="gameover_tutorial_new_game">Nueva partida</string>
     <string name="gameover_winner">Ganador</string>
+    <string name="gameover_new_top_score">Nueva mejor puntuación</string>
     <string name="common_tied_rank">=%1$d</string>
     <string name="tiebreak_five_of_a_kind_count">Gana por menos 5x</string>
     <string name="tiebreak_zeroed_categories">Gana por más categorías a cero</string>

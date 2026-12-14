@@ -706,6 +706,8 @@
     <string name="gameover_tutorial_new_game">New Game</string>
     <!-- The winner's card: the trophy icon's name for TalkBack, and the label under their name. -->
     <string name="gameover_winner">Winner</string>
+    <!-- Over the winner's card when their score tops the mode's Leaderboard, beating every score on it. -->
+    <string name="gameover_new_top_score">New top score</string>
     <!-- A place shared with another player ("=2"), on the results and Leaderboard pages. The "=" is read as "equals" if spoken, so it is only drawn. -->
     <string name="common_tied_rank">=%1$d</string>
 

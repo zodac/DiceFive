@@ -612,6 +612,7 @@
     <string name="gameover_tutorial_done">أنهيت الدرس التعليمي! ابدأ لعبتك الخاصة متى شئت.</string>
     <string name="gameover_tutorial_new_game">لعبة جديدة</string>
     <string name="gameover_winner">الفائز</string>
+    <string name="gameover_new_top_score">أعلى نتيجة جديدة</string>
     <string name="common_tied_rank">=%1$d</string>
     <string name="tiebreak_five_of_a_kind_count">فاز بعدد أقل من 5x</string>
     <string name="tiebreak_zeroed_categories">فاز بعدد أكبر من الفئات الصفرية</string>

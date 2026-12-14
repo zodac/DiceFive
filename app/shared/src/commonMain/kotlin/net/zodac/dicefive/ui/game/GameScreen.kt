@@ -66,6 +66,7 @@ import net.zodac.dicefive.data.settings.SavedStyles
 import net.zodac.dicefive.game.ProjectedHand
 import net.zodac.dicefive.game.leaderboardRowSeat
 import net.zodac.dicefive.game.newLeaderboardScoreSeats
+import net.zodac.dicefive.game.newTopScoreSeats
 import net.zodac.dicefive.game.TutorialStep
 import net.zodac.dicefive.model.GameMode
 import net.zodac.dicefive.model.GameState
@@ -249,6 +250,7 @@ fun GameScreen(
                     onCelebrated = { celebrated = true },
                     showLeaderboard = !viewModel.isTutorial && leaderboardRowSeat(currentState) != null,
                     onLeaderboard = leaderboardRow?.let { row -> { onOpenLeaderboard(row) } },
+                    newTopScoreSeats = remember(currentState, leaderboardScores) { newTopScoreSeats(currentState, leaderboardScores) },
                 )
             }
             return@CompositionLocalProvider

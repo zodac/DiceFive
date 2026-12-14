@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,7 @@ import net.zodac.dicefive.resources.Res
 import net.zodac.dicefive.resources.common_tied_rank
 import net.zodac.dicefive.resources.gameover_leaderboard
 import net.zodac.dicefive.resources.gameover_main_menu
+import net.zodac.dicefive.resources.gameover_new_top_score
 import net.zodac.dicefive.resources.gameover_play_again
 import net.zodac.dicefive.resources.gameover_review
 import net.zodac.dicefive.resources.gameover_review_cd
@@ -82,6 +84,7 @@ import net.zodac.dicefive.ui.icons.Symbols
 import net.zodac.dicefive.ui.theme.CupRimGold
 import net.zodac.dicefive.ui.theme.GoldAccent
 import net.zodac.dicefive.ui.theme.GoldAccentDim
+import net.zodac.dicefive.ui.theme.OnPrimary
 
 /** Matches the length of celebration.ogg, so the fireworks burst finishes right as the fanfare does. */
 private const val CELEBRATION_MILLIS = 3300
@@ -110,6 +113,9 @@ fun GameOverScreen(
     // ([onLeaderboard] set), opening its mode's board at this game's row.
     showLeaderboard: Boolean = false,
     onLeaderboard: (() -> Unit)? = null,
+    // The seats whose score tops the mode's board ([net.zodac.dicefive.game.newTopScoreSeats]): their winner card wears a
+    // gold band saying so.
+    newTopScoreSeats: Set<Int> = emptySet(),
 ) {
     val ranked = TieBreak.rank(state.players)
     // A tie on raw score is now almost always broken by the house rule (see game/TieBreak.kt) -
@@ -158,7 +164,12 @@ fun GameOverScreen(
                         spacing = 12.dp,
                         start = {
                             for (winner in winners) {
-                                WinnerCard(player = winner.player, solo = state.players.size == 1, tieBreakReason = winner.tieBreakReason)
+                                WinnerCard(
+                                    player = winner.player,
+                                    solo = state.players.size == 1,
+                                    tieBreakReason = winner.tieBreakReason,
+                                    newTopScore = winner.originalIndex in newTopScoreSeats,
+                                )
                             }
 
                             if (runnersUp.isNotEmpty()) {
@@ -258,9 +269,10 @@ fun GameOverScreen(
 /** [solo] keeps the gold card but drops the trophy and "Winner" label - nobody was beaten.
  * [tieBreakReason] is only set when this winner shares their raw score with the very next player
  * down the results, and the house rule (not the official rules) is the only reason they're the one
- * holding the trophy. */
+ * holding the trophy. [newTopScore] puts a gold band across the card's top saying the score tops the mode's board; the
+ * row under it is unchanged. */
 @Composable
-private fun WinnerCard(player: PlayerState, solo: Boolean, tieBreakReason: TieBreakCriterion? = null) {
+private fun WinnerCard(player: PlayerState, solo: Boolean, tieBreakReason: TieBreakCriterion? = null, newTopScore: Boolean = false) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -269,6 +281,7 @@ private fun WinnerCard(player: PlayerState, solo: Boolean, tieBreakReason: TieBr
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
     ) {
+        if (newTopScore) NewTopScoreBand()
         Row(
             modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -314,6 +327,25 @@ private fun WinnerCard(player: PlayerState, solo: Boolean, tieBreakReason: TieBr
                 fontWeight = FontWeight.Bold,
             )
         }
+    }
+}
+
+/** The gold band over a winner's card whose score tops the board: a crown (silent) and its words, read as they stand. */
+@Composable
+private fun NewTopScoreBand() {
+    Row(
+        modifier = Modifier.fillMaxWidth().background(GoldAccent).padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(imageVector = Symbols.Crown, contentDescription = null, tint = OnPrimary, modifier = Modifier.size(18.dp))
+        Text(
+            text = stringResource(Res.string.gameover_new_top_score),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = OnPrimary,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
