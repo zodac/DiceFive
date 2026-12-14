@@ -484,8 +484,8 @@ they open on, then **Combined**, every mode's games together, last (a divider af
     - A tie at the top is a win only for whoever the tie-break ranks first (`wonBy`); a true tie is a shared win.
     - Superuser mode doesn't disqualify a game.
     - Undo can't inflate a counter: running totals move only at game end, and only human rolls count dice. The one total
-        that moves sooner is Dice Whisperer's (`SCORED_5X`): each 5x counts the moment it's scored, with its banner (or,
-        on the tenth, the unlock), so one in a game then left still counts. `PlayerState.fiveOfAKindsCounted` keeps the
+        that moves sooner is Dice Whisperer's (`SCORED_5X`): each 5x counts the moment it's scored, with a banner every
+        tenth (or, on the 100th, the unlock), so one in a game then left still counts. `PlayerState.fiveOfAKindsCounted` keeps the
         game's count through an undo and a resume, so a 5x undone and scored again counts once, and one undone and never
         scored again stays counted.
     - New Personal Best is per name, and reads the best from before this game's rows are written.
