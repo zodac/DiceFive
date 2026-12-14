@@ -171,6 +171,9 @@ sound and haptics, then `GameViewModel.rollDice`.
 - No roll starts while another is in hand (`rollInHand`, from the shake until the dice settle). In that window the cup
     ignores taps and is `disabled()` to TalkBack, and the CPU waits out `GamePacing.diceTossMillis`.
 - **Don't add another way to roll.** See `GAME_MODES.md`, "Turn flow".
+- Scoring a turn rebuilds the cup (`CupPanelState.turnKey`), so nothing it was playing carries over. The rebuilt cup
+    starts as the last turn left it, tipped (`LocalCupStartsTipped`), and stands back up over `POUR_TILT_MILLIS`; under
+    reduced motion it's simply upright.
 
 ## Tablets and landscape
 
