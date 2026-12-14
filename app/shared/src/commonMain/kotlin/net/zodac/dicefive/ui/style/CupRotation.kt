@@ -1,5 +1,6 @@
 package net.zodac.dicefive.ui.style
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import net.zodac.dicefive.model.GameMode
 import net.zodac.dicefive.ui.common.BoundedArt
 import net.zodac.dicefive.ui.common.LocalReduceMotion
+import net.zodac.dicefive.ui.common.PacedEffect
 import net.zodac.dicefive.ui.common.rememberPacedLoop
 
 private const val SHAKE_AMPLITUDE_DEGREES = 7f
@@ -114,6 +116,13 @@ class CupPose internal constructor(private val readRotation: () -> Float, privat
  * redrawing every frame; everywhere else - the Styles screen's previews - it stays on.
  */
 val LocalCupAnimated = compositionLocalOf { true }
+
+/**
+ * Whether a cup starts out tipped over, to stand up from there: the game's cup is rebuilt each time a turn is
+ * scored, and the turn it's rebuilt from had it poured out. False everywhere else, where a cup starts in the pose
+ * it's asked for.
+ */
+val LocalCupStartsTipped = compositionLocalOf { false }
 
 /**
  * Something that changes whenever the player does anything at the table - the game provides the
@@ -238,22 +247,28 @@ fun rememberCupRotation(rolling: Boolean, tilted: Boolean, restingTiltDegrees: F
     // ends and `tilted` is genuinely true - so every roll, not just the first of a turn, starts
     // from standing.
     val restTiltTarget = if (tilted && !rolling) restingTiltDegrees else 0f
-    val restTilt = animateFloatAsState(
-        targetValue = restTiltTarget,
-        // Asymmetric on purpose. Standing up (target 0) is a near-snap: that's what makes
+    val reduceMotion = LocalReduceMotion.current
+    // A cup rebuilt at the end of a turn (LocalCupStartsTipped) starts where the last one was left, poured out,
+    // and stands up from there rather than appearing upright.
+    val startsTipped = LocalCupStartsTipped.current && !reduceMotion
+    val restTilt = remember { Animatable(if (startsTipped) restingTiltDegrees else restTiltTarget) }
+    PacedEffect(restTiltTarget, reduceMotion) {
+        // Asymmetric on purpose. Standing up for a shake is a near-snap: that's what makes
         // "standing" read as the shake's actual STARTING pose rather than a slow straighten
         // that's still visibly under way, blended with the wobble, for its first moments - which
         // was indistinguishable from just shaking a still-tilted cup. Tipping back over (target
         // restingTiltDegrees) keeps the slower, deliberate tween: that's the "pouring the dice
-        // out" motion once a roll resolves, which should still look unhurried.
+        // out" motion once a roll resolves, which should still look unhurried - and so does standing
+        // back up with no shake, as a turn ends.
         // Under reduced motion it doesn't move at all: the cup is simply standing, or simply tipped.
-        animationSpec = if (LocalReduceMotion.current) {
-            snap()
+        // A snap still waits a frame, as a cup's other parts that snap when it's poured (the Gift Box's lid) do.
+        val spec = if (reduceMotion) {
+            snap<Float>()
         } else {
-            tween(durationMillis = if (restTiltTarget == 0f) SNAP_TO_STANDING_MILLIS else POUR_TILT_MILLIS)
-        },
-        label = "cupTilt", // i18n: not translated - an animation label, not shown
-    )
+            tween<Float>(durationMillis = if (restTiltTarget == 0f && rolling) SNAP_TO_STANDING_MILLIS else POUR_TILT_MILLIS)
+        }
+        restTilt.animateTo(restTiltTarget, spec)
+    }
     // Faded in/out over WOBBLE_FADE_MILLIS rather than switched the instant `rolling` flips:
     // cutting the wobble's contribution off abruptly could drop the rendered rotation anywhere in a
     // +-SHAKE_AMPLITUDE_DEGREES range with nothing to smooth it out - a visible pop to a half-tilted

@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +73,7 @@ import net.zodac.dicefive.ui.style.FlowerpotGrowth
 import net.zodac.dicefive.ui.style.LocalCupActivity
 import net.zodac.dicefive.ui.style.LocalCupAnimated
 import net.zodac.dicefive.ui.style.LocalCupDice
+import net.zodac.dicefive.ui.style.LocalCupStartsTipped
 import net.zodac.dicefive.ui.style.LocalFlowerpotGrowth
 import net.zodac.dicefive.ui.style.LocalGameVisualTheme
 import net.zodac.dicefive.ui.style.plainDiceStyle
@@ -461,17 +463,25 @@ private fun DiceCupContent(cup: CupPanelState?, dice: List<Die>, modifier: Modif
                         // GameScreen) or pour: it stands while the roll is in it and is simply tipped once
                         // the roll lands and scoring opens.
                         val reduceMotion = LocalReduceMotion.current
+                        val tilted = if (reduceMotion) {
+                            cup.tilted && !cup.rolling && !standingForBloom
+                        } else {
+                            (cup.tilted || cup.pouring) && !standingForBloom
+                        }
+                        // The cup rebuilt for the next turn starts as the last turn left it, tipped over, and
+                        // stands back up from there.
+                        val lastTilt = remember { LastTilt() }
+                        val startsTipped = remember(cup.turnKey) { lastTilt.tilted }
+                        SideEffect { lastTilt.tilted = tilted }
                         key(cup.turnKey) {
-                            cupStyle.Cup(
-                                rolling = cup.rolling && !cup.pouring && !reduceMotion,
-                                tilted = if (reduceMotion) {
-                                    cup.tilted && !cup.rolling && !standingForBloom
-                                } else {
-                                    (cup.tilted || cup.pouring) && !standingForBloom
-                                },
-                                // A cup's shape grid is its size in dp here - tall or squat, both fit this 104dp box.
-                                modifier = Modifier.size(width = cupStyle.shape.gridWidth.dp, height = cupStyle.shape.gridHeight.dp),
-                            )
+                            CompositionLocalProvider(LocalCupStartsTipped provides startsTipped) {
+                                cupStyle.Cup(
+                                    rolling = cup.rolling && !cup.pouring && !reduceMotion,
+                                    tilted = tilted,
+                                    // A cup's shape grid is its size in dp here - tall or squat, both fit this 104dp box.
+                                    modifier = Modifier.size(width = cupStyle.shape.gridWidth.dp, height = cupStyle.shape.gridHeight.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -479,6 +489,11 @@ private fun DiceCupContent(cup: CupPanelState?, dice: List<Die>, modifier: Modif
             }
         }
     }
+}
+
+/** Whether the cup was tipped over as last drawn - for the cup rebuilt when a turn is scored to start from. */
+private class LastTilt {
+    var tilted = false
 }
 
 /** Recolours everything drawn by [spent] (0-1) towards grey and dark, without making any of it see-through. */
