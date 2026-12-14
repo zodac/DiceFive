@@ -50,8 +50,11 @@ the end of the wordmark.
         rolls shown are dealt (`DealtRandom`).
     - The dressed table is `Scenes.SHOWPIECE` (default dice, as Tricolour's recolouring looks odd on others, and the
       Greek frame); the game screenshots use `Scenes.PIXEL_TABLE` (Pixel frame), and the video's game scene the default
-      frame - three frames across the listing. The D20 scenes use `Scenes.D20_TABLE` (the green faceted cup). Every
-        style these name must be unlocked by the seed, or the app silently draws the default.
+      frame - three frames across the listing. The D20 screenshots use `Scenes.D20_TABLE` (the green faceted cup); the
+        video's D20 scene uses `Scenes.VIDEO_D20_TABLE` (the RGB Halo, the one cup that shows its dice, shaken and
+        poured). Every style these name must be unlocked by the seed, or the app silently draws the default. The RGB set
+        opens at 100 achievements, more than the seed holds, so that scene alone owns every style
+        (`StoreState.ownAllStyles`), and drops it again before the Styles scene.
 - **The Leaderboard and Statistics** open on Standard's board and on Statistics' Combined page (`StoreState.showPages`),
     whatever the history left picked; their numbers are the seeded history's.
 - **The video**: `promo video frames` (a `FrameRecorder` per scene, with `hold(ms)` and `tap(node)`). The script lays

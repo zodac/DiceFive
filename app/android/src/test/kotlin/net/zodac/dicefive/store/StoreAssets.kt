@@ -201,6 +201,15 @@ internal object StoreState {
         withTimeout(10_000) { settings.diceStyleId.first { it == styles.dice } }
     }
 
+    /**
+     * Sets whether the "Unlock all styles" purchase is owned, [owns], and waits until the app sees it - for a scene that
+     * shows a style the seed's achievements don't unlock.
+     */
+    fun ownAllStyles(container: AppContainer, owns: Boolean) = runBlocking {
+        container.purchasesRepository.setOwnsAllStyles(owns)
+        withTimeout(10_000) { container.ownsAllStyles.first { it == owns } }
+    }
+
     /** The pages the Leaderboard and Statistics open on in the listing: Standard's board, and Statistics' Combined page. */
     fun showPages(container: AppContainer) = runBlocking {
         val settings = container.settingsRepository

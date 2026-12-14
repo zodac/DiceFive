@@ -73,6 +73,7 @@ class StoreScreensGeneratorTest {
     @After
     fun rollAtRandomAgain() {
         container.diceRandom = Random.Default
+        StoreState.ownAllStyles(container, owns = false)
     }
 
     @Test
@@ -232,8 +233,10 @@ class StoreScreensGeneratorTest {
         leaveGame()
         StoreState.applyStyles(container, StylePicks())
 
-        // A D20 game, with the green faceted cup.
-        StoreState.applyStyles(container, Scenes.D20_TABLE)
+        // A D20 game, with the RGB Halo cup: the one cup that shows the dice inside it, shaken and poured. The RGB set
+        // opens at 100 achievements, more than the video's seed holds, so the purchase unlocks it for this scene alone.
+        StoreState.ownAllStyles(container, owns = true)
+        StoreState.applyStyles(container, Scenes.VIDEO_D20_TABLE)
         resume(Scenes.d20(rolled = false))
         settle()
         FrameRecorder(compose, File(root, "3-d20")).apply {
@@ -244,6 +247,7 @@ class StoreScreensGeneratorTest {
         }
         leaveGame()
         StoreState.applyStyles(container, StylePicks())
+        StoreState.ownAllStyles(container, owns = false)
 
         // Styles: the Styles page, then the Dice page opened from it, picking a few and scrolled through to its end.
         openFromMenu("Styles")
@@ -416,6 +420,12 @@ internal object Scenes {
 
     /** The D20 scenes' table: the default look with the green faceted cup. Unlocked by the achievements [StoreState.seed] grants. */
     val D20_TABLE = StylePicks(cup = "faceted_green")
+
+    /**
+     * The video's D20 table: the default look with the RGB Halo cup, whose dice show through its rings until they're
+     * poured. Locked by the seed's count - the scene owns every style while it plays.
+     */
+    val VIDEO_D20_TABLE = StylePicks(cup = "rgb_halo_wave")
 
     /** The game-over scene's table: the default look with the Pixel frame, so the listing shows three frames in all. */
     val PIXEL_TABLE = StylePicks(frame = "pixel_retro")
