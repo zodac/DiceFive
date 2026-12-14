@@ -149,9 +149,10 @@ Always on while signed in, with no switch and no prompt. Every sync merges; noth
 - **The write** reopens the snapshot and merges with anything committed since the read (`RESOLUTION_POLICY_MANUAL`,
     up to 10 retries). It writes only if this device added something, and before posting scores.
 - **A sync with nothing to do costs no rows.** The save is still read from the service, but one matching the hash of
-    what this device left there isn't decoded, and with `CloudSaveStore.changeStamp` unchanged too (the score writes
-    `ScoreRepository` has made, and the save's other parts) no row is read and nothing is written. It is kept in memory, so
-    each launch's first sync does it all.
+    what this device left there isn't decoded, and with `CloudSaveStore.changeStamp` unchanged too (a digest of
+    `ScoreDao.fingerprint`, one query's counts and sums over the scores and dismissals, and the save's other parts, less
+    the time played) no row is read and nothing is written. Both are kept on disk (`OnlineSettingsRepository.cloudSynced`,
+    wiped by another account's switch), so a relaunch with nothing new on either side writes nothing either.
 - **When.** A new unlock syncs at once, as Play announces it. An update with only counters or progress waits while the
     game screen is up (`OnlineSyncRequests.requestOutsideGame`): a finished game, leaving the screen, and going to the
     background each ask for a sync anyway.
