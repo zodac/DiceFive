@@ -32,16 +32,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
@@ -177,10 +181,13 @@ fun CategoryTile(
             .clip(shape)
             .background(Brush.linearGradient(flashedColors))
             .then(
-                // The style's pattern, on its own fills only: never on the gold, nor while it flashes.
-                if (!disabled && !highlighted && flash == 0f) {
+                // The style's pattern, on its own fills only: never on the gold, and faded with the fill as it flashes, so it
+                // goes and comes back with it rather than popping on once the gold has gone.
+                if (!disabled && !highlighted && flash < 1f) {
                     Modifier.drawBehind {
-                        with(boxStyle) { drawTexture(paint, seed = category.ordinal, lit = !scored, cornerPx = cornerRadius.toPx()) }
+                        withFlashFade(flash) {
+                            with(boxStyle) { drawTexture(paint, seed = category.ordinal, lit = !scored, cornerPx = cornerRadius.toPx()) }
+                        }
                     }
                 } else {
                     Modifier
@@ -206,8 +213,12 @@ fun CategoryTile(
         contentAlignment = Alignment.Center,
     ) {
         // A style's moving art (RGB's lights, Neon's pulse) - on an open box only: the gold, a scored box and a disabled one
-        // don't light up.
-        if (!disabled && !highlighted && !scored && flash == 0f) MovingBoxArt(boxStyle, paint, tone, category.ordinal, cornerRadius)
+        // don't light up. Faded with the fill as it flashes, like the pattern.
+        if ((boxStyle.animated || boxStyle.pulses) && !disabled && !highlighted && !scored && flash < 1f) {
+            Box(modifier = Modifier.matchParentSize().then(if (flash > 0f) Modifier.graphicsLayer { alpha = 1f - flash } else Modifier)) {
+                MovingBoxArt(boxStyle, paint, tone, category.ordinal, cornerRadius)
+            }
+        }
         CompositionLocalProvider(LocalBoxInk provides ink, LocalBoxMarkFont provides boxStyle.markFont) {
             CategoryIcon(
                 category = category,
@@ -231,6 +242,19 @@ fun CategoryTile(
 }
 
 private const val FLASH_TRANSITION_MILLIS = 400
+
+/** Draws [block] at full strength with no [flash], and faded out as the gold flash comes in: a layer only while it flashes. */
+private inline fun DrawScope.withFlashFade(flash: Float, block: DrawScope.() -> Unit) {
+    if (flash == 0f) {
+        block()
+        return
+    }
+    drawIntoCanvas { canvas ->
+        canvas.saveLayer(Rect(Offset.Zero, size), Paint().apply { alpha = 1f - flash })
+        block()
+        canvas.restore()
+    }
+}
 
 /** The ink a box's glyph is drawn in on its fill, at full strength - for a part of the glyph that keeps its own colour (a Hit List place). */
 internal val LocalBoxInk = staticCompositionLocalOf { TileIconColor }
