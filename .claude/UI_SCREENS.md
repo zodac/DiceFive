@@ -357,8 +357,9 @@ exists opens Standard's.
 - Rows use `OnDemandTooltip`, because a `TooltipBox` per row cost real first-frame time.
 - **Opened from Game Over** (its Leaderboard button, `Screen.SCORES_AT_ROW`): the game's mode's board, at the page holding
     the game's row (`leaderboardRowSeat`: the winner's, or when a CPU won the best-placed human's, a CPU's score never
-    being recorded). The list opens on that row and centres it, and it's outlined in gold; its long press and spoken state
-    add "Just played". It isn't a pick, so `leaderboard_choice` is left as it was. A row no longer there (a reset) opens
+    being recorded). The list opens on that row and centres it. Every human's row of that game (the route carries them all,
+    comma-separated after it) is outlined in gold, on whichever page, and its long press and spoken state add "Just
+    played". It isn't a pick, so `leaderboard_choice` is left as it was. A row no longer there (a reset) opens
     the board's top. Back returns to Game Over, whose celebration doesn't play again.
 - **A new top score on Game Over** (`newTopScoreSeats`). A human winner (every one of a true tie, and a solo game's
     player) whose score is above every score on the mode's board as the game began gets a gold band across the top of
