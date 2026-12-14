@@ -625,7 +625,9 @@ Each category is two lists in the same order:
     - Naming player 1 "Ireland" or "Éire" turns Tricolour green, white and orange.
     - The menu logo's dice roll when tapped, and its googly pupils follow the phone.
     - Seven quick taps on the Settings version pill (each within 1.5s) earn Are You A Developer?, which unlocks the
-        Wireframe dice and mat. Raw taps, so TalkBack announces no button.
+        Wireframe dice and mat. Raw taps, so TalkBack announces no button. From the second tap a toast counts down the
+        steps left; the seventh shows "You are now a developer!" with the banner, and later taps "You're already a
+        developer!".
     - Starting a new game (not resuming one) between midnight and 6am on the phone's clock (`localHourOfDay`) earns
         Rolling The Midnight Dice, which unlocks the Starry dice, mat and background.
 
