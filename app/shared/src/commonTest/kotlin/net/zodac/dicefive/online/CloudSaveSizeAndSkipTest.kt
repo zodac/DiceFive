@@ -73,7 +73,7 @@ private class SaveDevice(var save: CloudSave = CloudSave()) : CloudSaveStore {
         snapshots++
         afterSnapshot()
     }
-    override suspend fun changeStamp(): Any = stamp
+    override suspend fun changeStamp(): String = "$stamp"
     override suspend fun mergeSettings(save: CloudSave) = Unit
     override suspend fun mergeGame(save: CloudSave) = Unit
     override suspend fun mergeAchievements(save: CloudSave) = Unit
@@ -205,6 +205,59 @@ class CloudSaveSizeAndSkipTest {
     }
 
     @Test
+    fun `a relaunch with nothing changed on either side reads no rows - merges nothing - and writes nothing`() = runTest {
+        val service = SaveService(null)
+        val device = SaveDevice(saveOf("phone"))
+        sync(service, device).reconcile()
+        assertEquals(1, service.commits)
+        assertEquals(1, device.snapshots)
+
+        // Each launch starts a new sync, with only what's on disk to go on.
+        sync(service, device).reconcile()
+        sync(service, device).reconcile()
+        assertEquals(1, service.commits)
+        assertEquals(1, device.snapshots)
+        assertEquals(0, device.merges)
+    }
+
+    @Test
+    fun `a relaunch after a change on this device writes it - and one after another device's write reads it`() = runTest {
+        val service = SaveService(null)
+        val device = SaveDevice(saveOf("phone"))
+        sync(service, device).reconcile()
+
+        device.play("game")
+        sync(service, device).reconcile()
+        assertEquals(2, service.commits)
+        assertEquals(setOf("phone", "game"), CloudSaveCodec.decode(service.bytes!!)?.scores?.rows?.map { it.uuidLabel }?.toSet())
+
+        service.bytes = CloudSaveCodec.encode(CloudSaveMerge.merge(CloudSaveCodec.decode(service.bytes!!)!!, saveOf("tablet")))
+        sync(service, device).reconcile()
+        assertEquals(1, device.merges)
+        assertEquals(setOf("phone", "game", "tablet"), device.save.scores.rows.map { it.uuidLabel }.toSet())
+    }
+
+    @Test
+    fun `a relaunch reads an account's save again once another account has wiped this device`() = runTest {
+        val service = SaveService(CloudSaveCodec.encode(saveOf("sam's")))
+        val device = SaveDevice()
+        sync(service, device).reconcile()
+        val sams = service.bytes!!
+
+        service.mutableState.value = GameServicesState.SignedIn(OnlineAccount("bob", null, "bob"))
+        service.bytes = null
+        service.takesWrites = false
+        sync(service, device).reconcile()
+        assertEquals(1, device.wipes)
+
+        service.mutableState.value = GameServicesState.SignedIn(OnlineAccount("sam", null, "sam"))
+        service.bytes = sams
+        service.takesWrites = true
+        sync(service, device).reconcile()
+        assertEquals(setOf("sam's"), device.save.scores.rows.map { it.uuidLabel }.toSet())
+    }
+
+    @Test
     fun `a change on this device is written - merged with what the service holds - without reading the save first`() = runTest {
         val service = SaveService(null)
         val device = SaveDevice(saveOf("phone"))
@@ -317,7 +370,32 @@ class CloudSaveSizeAndSkipTest {
         assertNotEquals(first, afterGame)
 
         online.setScoresResetAt(5L)
-        assertNotEquals(afterGame, store.changeStamp())
+        val afterReset = store.changeStamp()
+        assertNotEquals(afterGame, afterReset)
+
+        scores.dismissPlayerStatistics("Sam", atEpochMillis = 7L)
+        assertNotEquals(afterReset, store.changeStamp())
+    }
+
+    @Test
+    fun `the real store's stamp is the same in a new launch - and moves with a change made there`() = runTest {
+        val dao = InMemoryScoreDao()
+        val achievementsFile = InMemoryPreferences()
+        val settingsFile = InMemoryPreferences()
+        val onlineFile = InMemoryPreferences()
+        fun launch() = LocalCloudSave(
+            AchievementsRepository(achievementsFile),
+            ScoreRepository(dao),
+            SettingsRepository(settingsFile),
+            InProgressGameRepository(InMemoryPreferences()),
+            OnlineSettingsRepository(onlineFile),
+        )
+        ScoreRepository(dao).recordGame(listOf(PlayerResult("Sam", TieBreakStats(score = 200, fiveOfAKindCount = 0, zeroedCategoryCount = 0, tricolourScoredCount = null, upperSectionTotal = 0, chance = 0, threeOfAKind = 0, fourOfAKind = 0), won = null, isPrimaryPlayer = true)))
+        val first = launch().changeStamp()
+        assertEquals(first, launch().changeStamp())
+
+        ScoreRepository(dao).recordGame(listOf(PlayerResult("Ada", TieBreakStats(score = 150, fiveOfAKindCount = 0, zeroedCategoryCount = 0, tricolourScoredCount = null, upperSectionTotal = 0, chance = 0, threeOfAKind = 0, fourOfAKind = 0), won = null, isPrimaryPlayer = false)))
+        assertNotEquals(first, launch().changeStamp())
     }
 
     @Test

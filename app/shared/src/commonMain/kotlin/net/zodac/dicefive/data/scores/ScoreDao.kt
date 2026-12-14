@@ -264,6 +264,22 @@ interface ScoreDao {
     @Query("SELECT * FROM scores")
     suspend fun allScores(): List<ScoreEntry>
 
+    /**
+     * What moves with every row added to or deleted from either table, for the cloud save's change stamp: read in one
+     * query, rather than every row.
+     */
+    @Query(
+        """
+        SELECT
+            (SELECT COUNT(*) FROM scores) AS scores,
+            (SELECT TOTAL(timestampEpochMillis) FROM scores) AS scoreTimes,
+            (SELECT COALESCE(MAX(rowid), 0) FROM scores) AS lastScoreRow,
+            (SELECT COUNT(*) FROM dismissed_player_stats) AS dismissals,
+            (SELECT TOTAL(dismissedAtEpochMillis) FROM dismissed_player_stats) AS dismissalTimes
+        """,
+    )
+    suspend fun fingerprint(): ScoresFingerprint
+
     /** Every Statistics dismissal, for the cloud save. */
     @Query("SELECT * FROM dismissed_player_stats")
     suspend fun allDismissals(): List<DismissedPlayerStats>

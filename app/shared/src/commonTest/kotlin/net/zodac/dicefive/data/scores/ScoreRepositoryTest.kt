@@ -3,6 +3,7 @@ package net.zodac.dicefive.data.scores
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.currentCoroutineContext
@@ -144,22 +145,21 @@ class ScoreRepositoryTest {
     }
 
     @Test
-    fun `every write moves the count of writes on - and a read doesn't`() = runTest {
+    fun `every change moves the fingerprint on - and a read or a merge with nothing new doesn't`() = runTest {
         val repository = ScoreRepository(InMemoryScoreDao())
-        val counts = mutableListOf(repository.writes)
+        val prints = mutableListOf(repository.fingerprint())
         repository.record("Sam", 200)
-        counts += repository.writes
+        prints += repository.fingerprint()
         repository.dismissPlayerStatistics("Sam", atEpochMillis = 5L)
-        counts += repository.writes
-        repository.mergeCloud(0L, CloudScores())
-        counts += repository.writes
+        prints += repository.fingerprint()
         repository.resetLeaderboard()
-        counts += repository.writes
-        assertEquals(listOf(0L, 1L, 2L, 3L, 4L), counts)
+        prints += repository.fingerprint()
+        for ((before, after) in prints.zipWithNext()) assertNotEquals(before, after)
+        repository.mergeCloud(0L, CloudScores())
         repository.cloudScores()
         repository.playerStatistics()
         repository.totalCount()
-        assertEquals(4L, repository.writes)
+        assertEquals(prints.last(), repository.fingerprint())
     }
 
     @Test

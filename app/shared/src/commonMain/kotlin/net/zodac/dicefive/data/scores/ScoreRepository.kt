@@ -3,8 +3,6 @@ package net.zodac.dicefive.data.scores
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import net.zodac.dicefive.game.LeaderboardTotals
 import net.zodac.dicefive.game.TieBreakStats
@@ -55,13 +53,6 @@ class ScoreRepository(
     private val computeContext: CoroutineContext = EmptyCoroutineContext,
 ) : LeaderboardSource {
 
-    private val writeCount = MutableStateFlow(0L)
-
-    /** How many writes this has made since the app started: the same count twice means no score has changed between them. */
-    val writes: Long get() = writeCount.value
-
-    private fun wrote() = writeCount.update { it + 1 }
-
     /**
      * Records one finished game's human players ([results]) in a single write: all of them or none. With each, which
      * [gameMode] it was played in, and whether it ran under that mode's own rules ([ScoreEntry.playedUnmodified]); the two
@@ -96,7 +87,6 @@ class ScoreRepository(
             )
         }
         scoreDao.insertGame(entries)
-        wrote()
         return entries.map { it.uuid }
     }
 
@@ -128,7 +118,6 @@ class ScoreRepository(
      */
     suspend fun resetLeaderboard() {
         scoreDao.clearAll()
-        wrote()
     }
 
     /**
@@ -138,8 +127,10 @@ class ScoreRepository(
      */
     suspend fun dismissPlayerStatistics(playerName: String, atEpochMillis: Long = nowEpochMillis()) {
         scoreDao.dismissPlayer(playerName, atEpochMillis)
-        wrote()
     }
+
+    /** What changes whenever [cloudScores] would, read without reading the rows - see [ScoreDao.fingerprint]. */
+    suspend fun fingerprint(): ScoresFingerprint = scoreDao.fingerprint()
 
     /** Every recorded row and dismissal, for the cloud save. */
     suspend fun cloudScores(): CloudScores = CloudScores(
@@ -154,7 +145,6 @@ class ScoreRepository(
             scores.rows,
             scores.dismissedAt.map { (name, at) -> DismissedPlayerStats(name, at) },
         )
-        wrote()
     }
 
     /**

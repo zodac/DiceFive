@@ -32,6 +32,7 @@ import net.zodac.dicefive.data.scores.PlayerModeTotals
 import net.zodac.dicefive.data.scores.PlayerOutcome
 import net.zodac.dicefive.data.scores.ScoreDao
 import net.zodac.dicefive.data.scores.ScoreEntry
+import net.zodac.dicefive.data.scores.ScoresFingerprint
 import net.zodac.dicefive.data.scores.UnpostedScore
 import net.zodac.dicefive.data.scores.ScoreRepository
 import net.zodac.dicefive.data.settings.AnimationLevel
@@ -83,6 +84,7 @@ private class GatedEmptyScoreDao : ScoreDao {
     override suspend fun clearAllDismissals() = Unit
     override suspend fun allScores(): List<ScoreEntry> = emptyList()
     override suspend fun allDismissals(): List<DismissedPlayerStats> = emptyList()
+    override suspend fun fingerprint(): ScoresFingerprint = error("Not read here")
     override suspend fun insertMissing(entries: List<ScoreEntry>) = Unit
     override suspend fun putDismissals(dismissals: List<DismissedPlayerStats>) = Unit
     override suspend fun deleteScoresThrough(epochMillis: Long) = Unit

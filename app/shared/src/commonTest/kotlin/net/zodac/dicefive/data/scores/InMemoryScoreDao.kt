@@ -16,8 +16,11 @@ class InMemoryScoreDao(initial: List<ScoreEntry> = emptyList()) : ScoreDao {
     fun rows(): List<ScoreEntry> = entries.toList()
     /** By [DismissedPlayerStats.playerKey], as the real table is. */
     private val dismissed = mutableMapOf<String, DismissedPlayerStats>()
+    /** Rows ever inserted: the real table's last `rowid`, near enough. */
+    private var inserted = 0L
     override suspend fun insert(entry: ScoreEntry) {
         entries += entry
+        inserted++
     }
 
     // As the real queries do, only Leaderboard rows (ScoreEntry.onLeaderboard) are best or collected; the Combined
@@ -104,6 +107,14 @@ class InMemoryScoreDao(initial: List<ScoreEntry> = emptyList()) : ScoreDao {
     override suspend fun allScores(): List<ScoreEntry> = rows()
 
     override suspend fun allDismissals(): List<DismissedPlayerStats> = dismissed.values.toList()
+
+    override suspend fun fingerprint(): ScoresFingerprint = ScoresFingerprint(
+        scores = entries.size,
+        scoreTimes = entries.sumOf { it.timestampEpochMillis.toDouble() },
+        lastScoreRow = if (entries.isEmpty()) 0 else inserted,
+        dismissals = dismissed.size,
+        dismissalTimes = dismissed.values.sumOf { it.dismissedAtEpochMillis.toDouble() },
+    )
 
     override suspend fun insertMissing(entries: List<ScoreEntry>) {
         for (entry in entries) if (this.entries.none { it.uuid == entry.uuid }) insert(entry)
