@@ -915,22 +915,24 @@ class AchievementEngineTest {
     }
 
     @Test
-    fun `Dice Whisperer moves as each 5x is scored - with a banner for every one - and the game's end adds only what's left`() {
+    fun `Dice Whisperer moves as each 5x is scored - with a banner every tenth - and the game's end adds only what's left`() {
         val fiveX = mapOf(ScoreCategory.FIVE_OF_A_KIND to 50)
         fun stored(total: Int) = AchievementsState(counters = mapOf(AchievementCounter.SCORED_5X to total))
         fun midGame(player: PlayerState, total: Int = 0) = AchievementEngine.evaluateInProgress(inProgress(player), stored(total), NOW)
 
-        // The first of ten has its banner, and so does the ninth: no waiting for a quarter mark.
+        // The first of 100 counts with no banner; the tenth has one, and so does the 90th: no waiting for a quarter mark.
         val first = midGame(midGamePlayer(fiveX))
         assertEquals(mapOf(AchievementCounter.SCORED_5X to 1), first.counters)
-        assertEquals(listOf(AchievementProgress(Achievement.DICE_WHISPERER, 0, 1)), first.progressed)
-        assertTrue(AchievementProgress(Achievement.DICE_WHISPERER, 8, 9) in midGame(midGamePlayer(fiveX), total = 8).progressed)
+        assertTrue(first.progressed.none { it.achievement == Achievement.DICE_WHISPERER })
+        assertTrue(AchievementProgress(Achievement.DICE_WHISPERER, 9, 10) in midGame(midGamePlayer(fiveX), total = 9).progressed)
+        assertTrue(midGame(midGamePlayer(fiveX), total = 10).progressed.none { it.achievement == Achievement.DICE_WHISPERER })
+        assertTrue(AchievementProgress(Achievement.DICE_WHISPERER, 89, 90) in midGame(midGamePlayer(fiveX), total = 89).progressed)
 
-        // The tenth is the unlock, with no banner of progress alongside it.
-        val tenth = midGame(midGamePlayer(fiveX), total = 9)
-        assertTrue(Achievement.DICE_WHISPERER in tenth.newlyUnlocked)
-        assertEquals(10, tenth.counters[AchievementCounter.SCORED_5X])
-        assertTrue(tenth.progressed.none { it.achievement == Achievement.DICE_WHISPERER })
+        // The 100th is the unlock, with no banner of progress alongside it.
+        val hundredth = midGame(midGamePlayer(fiveX), total = 99)
+        assertTrue(Achievement.DICE_WHISPERER in hundredth.newlyUnlocked)
+        assertEquals(100, hundredth.counters[AchievementCounter.SCORED_5X])
+        assertTrue(hundredth.progressed.none { it.achievement == Achievement.DICE_WHISPERER })
 
         // Only what isn't counted yet moves it: one already counted adds nothing, including with a card an undo left short.
         assertTrue(AchievementCounter.SCORED_5X !in midGame(midGamePlayer(fiveX).copy(fiveOfAKindsCounted = 1), total = 1).counters)
@@ -947,11 +949,11 @@ class AchievementEngineTest {
 
         // The game's end adds the last turn's 5x, with its banner, and no second one for those already announced.
         fun finished(counted: Int) = player(total = 300, fiveOfAKindBonusCount = 2, overrides = fiveX).copy(fiveOfAKindsCounted = counted)
-        val lastTurn = evaluate(finishedGame(finished(counted = 2)), before = stored(4))
-        assertEquals(5, lastTurn.counters[AchievementCounter.SCORED_5X])
-        assertEquals(AchievementProgress(Achievement.DICE_WHISPERER, 4, 5), lastTurn.progressed.single { it.achievement == Achievement.DICE_WHISPERER })
-        val nothingNew = evaluate(finishedGame(finished(counted = 3)), before = stored(5))
-        assertEquals(5, nothingNew.counters[AchievementCounter.SCORED_5X])
+        val lastTurn = evaluate(finishedGame(finished(counted = 2)), before = stored(19))
+        assertEquals(20, lastTurn.counters[AchievementCounter.SCORED_5X])
+        assertEquals(AchievementProgress(Achievement.DICE_WHISPERER, 19, 20), lastTurn.progressed.single { it.achievement == Achievement.DICE_WHISPERER })
+        val nothingNew = evaluate(finishedGame(finished(counted = 3)), before = stored(20))
+        assertEquals(20, nothingNew.counters[AchievementCounter.SCORED_5X])
         assertTrue(nothingNew.progressed.none { it.achievement == Achievement.DICE_WHISPERER })
     }
 

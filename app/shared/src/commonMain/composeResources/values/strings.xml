@@ -172,7 +172,7 @@
     <string name="achievement_encore_title">Encore</string>
     <string name="achievement_encore_description">Score a second 5x in a single game</string>
     <string name="achievement_dice_whisperer_title">Dice Whisperer</string>
-    <string name="achievement_dice_whisperer_description">Score 5x ten times in total</string>
+    <string name="achievement_dice_whisperer_description">Score 5x 100 times in total</string>
     <string name="achievement_hat_trick_title">Hat Trick</string>
     <string name="achievement_hat_trick_description">Score three or more 5x in a single game</string>
     <string name="achievement_full_set_title">Full Set</string>

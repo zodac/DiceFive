@@ -86,6 +86,10 @@ class PlayConsoleExportTest {
         val historian = PlayAchievementType.Incremental(steps = 50, stepsEach = 2)
         assertEquals(historian, Achievement.HISTORIAN.playType)
         assertEquals(listOf(0, 2, 48, 50, 50), listOf(0, 1, 24, 25, 26).map(historian::stepsFor))
+        // Dice Whisperer was published with 10 steps for 10 5x, which can't change: each step is 10 of its 100.
+        val diceWhisperer = PlayAchievementType.Incremental(steps = 10, perStep = 10)
+        assertEquals(diceWhisperer, Achievement.DICE_WHISPERER.playType)
+        assertEquals(listOf(0, 0, 1, 9, 10, 10), listOf(0, 9, 10, 99, 100, 101).map(diceWhisperer::stepsFor))
         assertEquals(PlayAchievementType.Standard, Achievement.UNTOUCHABLE.playType)
         // Full Houses was published on Play as standard, which can't change: Play only gets the unlock.
         assertEquals(PlayAchievementType.Standard, Achievement.FULL_HOUSES.playType)
