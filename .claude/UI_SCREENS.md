@@ -360,6 +360,11 @@ exists opens Standard's.
     being recorded). The list opens on that row and centres it, and it's outlined in gold; its long press and spoken state
     add "Just played". It isn't a pick, so `leaderboard_choice` is left as it was. A row no longer there (a reset) opens
     the board's top. Back returns to Game Over, whose celebration doesn't play again.
+- **A new top score on Game Over** (`newTopScoreSeats`). A human winner (every one of a true tie, and a solo game's
+    player) whose score is above every score on the mode's board as the game began gets a gold band across the top of
+    their winner card: a crown and "New top score" in `OnPrimary`. The row under it is unchanged. A score level with the
+    best, an empty board, a CPU's win, a modifier, and the tutorial get none. TalkBack reads the words before the
+    trophy; the crown is silent.
 - **`ScoresWarmUp`.** 2s after the menu settles, it draws Standard's board, then Combined, once from a made-up board
     (`ScoresViewModel(WarmUpBoard)`, no database), the same way as `StylesWarmUp` (`ScoresWarmUpTest`). The lag was
     first-run code, not the number of entries.
