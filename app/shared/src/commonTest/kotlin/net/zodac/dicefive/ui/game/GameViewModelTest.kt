@@ -126,6 +126,8 @@ class GameViewModelTest {
             assertEquals(GameMode.QUICKFIRE, row.gameMode)
             val written = dao.rows().single { it.uuid == row.uuid }
             assertEquals(state.players[assertNotNull(leaderboardRowSeat(state))].name, written.playerName)
+            // Every human's row of the game, the best placed's among them.
+            assertEquals(dao.rows().map { it.uuid }.toSet(), row.gameRows)
 
             viewModel.startGame { "Sam$it" }
             assertNull(viewModel.leaderboardRow.value)

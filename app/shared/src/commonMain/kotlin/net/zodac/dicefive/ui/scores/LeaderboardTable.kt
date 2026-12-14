@@ -144,8 +144,8 @@ internal val LANDSCAPE_TABLE_WIDTH = 640.dp
  * its mode's colour and the long press adds the mode.
  * A board with no scores shows [emptyText] instead of the card.
  *
- * A [highlight] row on the page (the game Game Over opened the Leaderboard from) opens scrolled to the middle of the card
- * and outlined in gold, and its long press and spoken state add "Just played".
+ * The [highlight] rows (the game Game Over opened the Leaderboard from) are outlined in gold, and their long press and
+ * spoken state add "Just played"; the best placed of them on the page opens scrolled to the middle of the card.
  *
  * Every board uses this, so every board looks and behaves alike: the card is as tall as its rows, growing with them until
  * it has the page and then scrolling inside, and its page controls are under it, in a row whose height is reserved
@@ -160,7 +160,7 @@ fun ColumnScope.LeaderboardTable(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     landscape: Boolean,
-    highlight: Uuid? = null,
+    highlight: Set<Uuid> = emptySet(),
     header: @Composable ColumnScope.(scrollButtons: (@Composable () -> Unit)?) -> Unit,
 ) {
     if (board.entries.isEmpty()) {
@@ -175,8 +175,8 @@ fun ColumnScope.LeaderboardTable(
     val endsOnPodium = ranked.last().rank <= PODIUM_RANKS
     Card(modifier = Modifier.widthIn(max = if (landscape) LANDSCAPE_TABLE_WIDTH else Dp.Infinity).fillMaxWidth().weight(1f, fill = false)) {
         Column(modifier = Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = if (endsOnPodium) 8.dp + PODIUM_END_EXTRA_PADDING else 8.dp)) {
-            val highlightIndex = remember(ranked, highlight) { ranked.indexOfFirst { it.entry.uuid == highlight }.takeIf { it >= 0 } }
-            // On the highlighted row from the first frame, rather than at the top and then scrolled.
+            val highlightIndex = remember(ranked, highlight) { ranked.indexOfFirst { it.entry.uuid in highlight }.takeIf { it >= 0 } }
+            // On the best-placed highlighted row from the first frame, rather than at the top and then scrolled.
             val listState = rememberLazyListState(initialFirstVisibleItemIndex = highlightIndex ?: 0)
             // Then moved to the middle of the card, once its height is known; the list's own end stops it short.
             LaunchedEffect(listState) {
@@ -243,7 +243,7 @@ fun ColumnScope.LeaderboardTable(
                             entry = rankedEntry.entry,
                             striped = index % 2 == 1,
                             combined = combined,
-                            highlighted = index == highlightIndex,
+                            highlighted = rankedEntry.entry.uuid in highlight,
                         )
                     }
                 }

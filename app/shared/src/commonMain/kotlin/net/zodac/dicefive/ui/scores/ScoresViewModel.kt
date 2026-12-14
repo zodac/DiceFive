@@ -44,8 +44,11 @@ data class ScoresUiState(
     /** Whether the board on view has been read yet - until then an empty board means "not known
      * yet", not "no scores", and the screen shows neither the table nor its empty message. */
     val isLoaded: Boolean = false,
-    /** The row the Leaderboard was opened at from Game Over, once found: the table scrolls to it and marks it. */
-    val highlight: Uuid? = null,
+    /**
+     * The rows of the game the Leaderboard was opened at from Game Over, once its row is found: the table marks each, and
+     * scrolls to the best placed on the page.
+     */
+    val highlight: Set<Uuid> = emptySet(),
 ) {
     /** The page of the board on view, or null until it is read. */
     val board: LeaderboardPage? get() = boards[choice]
@@ -54,8 +57,8 @@ data class ScoresUiState(
 /**
  * Reads its boards from [source]: the score repository, or [ScoresWarmUp]'s made-up board. It opens on [savedChoice]'s
  * board once that has loaded, and hands each pick to [saveChoice] to keep. Opened from Game Over at a [target] row, it
- * opens that row's mode's board instead, at the page that holds the row, which it marks ([ScoresUiState.highlight]);
- * that isn't a pick, so isn't kept.
+ * opens that row's mode's board instead, at the page that holds the row, and marks the game's rows
+ * ([ScoresUiState.highlight]); that isn't a pick, so isn't kept.
  */
 class ScoresViewModel(
     private val source: LeaderboardSource,
@@ -81,13 +84,13 @@ class ScoresViewModel(
     }
 
     /**
-     * Shows [row]'s mode's board at the page holding [row], marked. A row that's no longer there (the board reset, say)
+     * Shows [row]'s mode's board at the page holding [row], the game's rows marked. A row that's no longer there (the board reset, say)
      * opens the board's first page, unmarked.
      */
     private suspend fun openAt(row: LeaderboardRow) {
         val choice = ModePage.Mode(row.gameMode)
         val board = orNullOnFailure { pageHolding(row) } ?: return open(choice)
-        _uiState.update { it.copy(choice = choice, boards = it.boards + (choice to board), isLoaded = true, highlight = row.uuid) }
+        _uiState.update { it.copy(choice = choice, boards = it.boards + (choice to board), isLoaded = true, highlight = row.gameRows) }
     }
 
     /** The page of [row]'s mode's board that holds [row], read a page at a time from the top; null if none does. */

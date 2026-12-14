@@ -4,7 +4,6 @@ import androidx.room.RoomRawQuery
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -233,15 +232,16 @@ class ScoresViewModelTest {
     }
 
     @Test
-    fun `opened at a row, it opens the row's mode's board at the page holding it, marked - and keeps no pick`() = runTest(testDispatcher) {
+    fun `opened at a row, it opens the row's mode's board at the page holding it, the game's rows marked - and keeps no pick`() = runTest(testDispatcher) {
         val rows = (1..SCORES_PAGE_SIZE + 5).map { entry(it.toLong(), it, GameMode.TRICOLOUR) }
-        // The lowest score: on the second page.
+        // The lowest score: on the second page. The game's other row is on the first.
         val row = rows.first()
+        val other = rows.last()
         val kept = mutableListOf<ModePage>()
         val viewModel = ScoresViewModel(
             ScoreRepository(ListScoreDao(rows + entry(5_000, 50, GameMode.STANDARD))),
             saveChoice = { kept += it },
-            target = LeaderboardRow(GameMode.TRICOLOUR, row.uuid),
+            target = LeaderboardRow(GameMode.TRICOLOUR, row.uuid, setOf(row.uuid, other.uuid)),
         )
         advanceUntilIdle()
         val state = viewModel.uiState.value
@@ -249,7 +249,7 @@ class ScoresViewModelTest {
         assertEquals(mode(GameMode.TRICOLOUR), state.choice)
         assertEquals(1, viewModel.board(mode(GameMode.TRICOLOUR)).pageIndex)
         assertTrue(viewModel.board(mode(GameMode.TRICOLOUR)).entries.any { it.uuid == row.uuid })
-        assertEquals(row.uuid, state.highlight)
+        assertEquals(setOf(row.uuid, other.uuid), state.highlight)
         assertEquals(emptyList(), kept)
     }
 
@@ -262,7 +262,7 @@ class ScoresViewModelTest {
         advanceUntilIdle()
         assertEquals(mode(GameMode.STUD), viewModel.uiState.value.choice)
         assertEquals(0, viewModel.board(mode(GameMode.STUD)).pageIndex)
-        assertNull(viewModel.uiState.value.highlight)
+        assertEquals(emptySet(), viewModel.uiState.value.highlight)
     }
 
     @Test

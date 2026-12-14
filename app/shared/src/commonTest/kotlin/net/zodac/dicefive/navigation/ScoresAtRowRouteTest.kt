@@ -19,6 +19,18 @@ class ScoresAtRowRouteTest {
     }
 
     @Test
+    fun `a game's other rows follow its row in the route, and read back with it`() {
+        val first = Uuid.random()
+        val others = listOf(Uuid.random(), Uuid.random())
+        val row = LeaderboardRow(GameMode.STANDARD, first, setOf(others[0], first, others[1]))
+        val route = Screen.scoresAtRow(row)
+        assertEquals("scores/${GameMode.STANDARD.id}/${first.toHexString()},${others[0].toHexString()},${others[1].toHexString()}", route)
+        val (mode, ids) = route.removePrefix("scores/").split('/')
+        assertEquals(row, Screen.leaderboardRow(mode, ids))
+        assertNull(Screen.leaderboardRow(mode, "$ids,not-a-uuid"))
+    }
+
+    @Test
     fun `a mode no longer known, a row that isn't one, or either missing names no row`() {
         val id = Uuid.random().toHexString()
         assertNull(Screen.leaderboardRow("retired_mode", id))

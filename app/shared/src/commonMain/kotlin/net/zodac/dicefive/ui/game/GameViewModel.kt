@@ -125,8 +125,8 @@ class GameViewModel(
     private val _leaderboardRow = MutableStateFlow<LeaderboardRow?>(null)
 
     /**
-     * The finished game's row that Game Over's Leaderboard button opens its board at ([leaderboardRowSeat]'s): null until
-     * the game's rows are written, and for a game on no board.
+     * The finished game's row that Game Over's Leaderboard button opens its board at ([leaderboardRowSeat]'s), with every
+     * human's row of the game: null until the game's rows are written, and for a game on no board.
      */
     val leaderboardRow: StateFlow<LeaderboardRow?> = _leaderboardRow.asStateFlow()
 
@@ -961,7 +961,7 @@ class GameViewModel(
         val humanSeats = state.players.indices.filter { state.players[it].type == PlayerType.HUMAN }
         val row = leaderboardRowSeat(state)?.let { seat -> rows.getOrNull(humanSeats.indexOf(seat)) }
         // Unless a new game has begun meanwhile.
-        if (row != null && _game.value?.isGameOver == true) _leaderboardRow.value = LeaderboardRow(state.gameMode, row)
+        if (row != null && _game.value?.isGameOver == true) _leaderboardRow.value = LeaderboardRow(state.gameMode, row, rows.toSet())
     }
 
     // Queued and conflated by the repository - see InProgressGameRepository.

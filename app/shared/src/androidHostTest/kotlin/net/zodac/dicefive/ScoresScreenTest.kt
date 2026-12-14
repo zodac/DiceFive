@@ -97,13 +97,13 @@ class ScoresScreenTest : UiTest() {
         onNodeWithText(name).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
 
     @Test
-    fun openedAtAGamesRowItsBoardIsOnViewAndTheRowAddsJustPlayedToItsDate() = uiTest {
+    fun openedAtAGamesRowItsBoardIsOnViewAndEachOfTheGamesRowsAddsJustPlayedToItsDate() = uiTest {
         // All played at once, so every row's date is the top row's.
         val rows = (1L..60L).map { rowOf(it, 1_000 - it.toInt(), GameMode.TRICOLOUR).copy(timestampEpochMillis = 1_000L) }
         show(rows, saved = MutableStateFlow(ModePage.Mode(GameMode.TRICOLOUR)))
         val date = compose.stateOf("Player1")
 
-        val viewModel = ScoresViewModel(ScoreRepository(InMemoryScoreDao(rows)), target = LeaderboardRow(GameMode.TRICOLOUR, rows[49].uuid))
+        val viewModel = ScoresViewModel(ScoreRepository(InMemoryScoreDao(rows)), target = LeaderboardRow(GameMode.TRICOLOUR, rows[49].uuid, setOf(rows[49].uuid, rows[51].uuid)))
         showcase.show {
             CompositionLocalProvider(LocalGameServices provides NoGameServices) {
                 DiceFiveTheme { ScoresScreen(viewModel = viewModel, onBack = {}) }
@@ -113,7 +113,9 @@ class ScoresScreenTest : UiTest() {
         // Scrolled to, far down the board.
         compose.onNodeWithText("Player50").assertIsDisplayed()
         assertEquals("$date, Just played", compose.stateOf("Player50"))
+        assertEquals("$date, Just played", compose.stateOf("Player52"))
         assertEquals(date, compose.stateOf("Player49"))
+        assertEquals(date, compose.stateOf("Player51"))
     }
 
     @Test
