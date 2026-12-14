@@ -153,7 +153,7 @@ fun GameScreen(
     // which showed whatever was behind for a frame - and the page cover kept up over it meanwhile.
     val currentState = state ?: return BrandBackdrop(modifier = modifier, showDice = false) { HoldPageCover() }
     val leaveConfirmation = LocalLeaveGameConfirmation.current
-    // Whether Game Over's "Review Scorecards" button has been tapped - reset the moment the game
+    // Whether Game Over's "View Board" button has been tapped - reset the moment the game
     // stops being over (Play Again starts a fresh one), so a stale review doesn't reappear the
     // next time this game finishes.
     var reviewingScorecards by remember { mutableStateOf(false) }

@@ -604,8 +604,7 @@
     <string name="game_slot_empty_spoken">فارغة</string>
     <string name="game_die_not_held_slots_full_spoken">غير مثبّت، خانات التثبيت ممتلئة</string>
     <string name="gameover_title">انتهت اللعبة</string>
-    <string name="gameover_review">مراجعة</string>
-    <string name="gameover_review_cd">مراجعة بطاقات النتائج</string>
+    <string name="gameover_review">عرض اللوحة</string>
     <string name="gameover_leaderboard">لوحة المتصدرين</string>
     <string name="gameover_main_menu">القائمة الرئيسية</string>
     <string name="gameover_play_again">العب مرة أخرى</string>

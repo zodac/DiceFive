@@ -697,8 +697,7 @@
 
     <!-- Game over page (ui/game/GameOverScreen.kt) -->
     <string name="gameover_title">Game Over</string>
-    <string name="gameover_review">Review</string>
-    <string name="gameover_review_cd">Review Scorecards</string>
+    <string name="gameover_review">View Board</string>
     <string name="gameover_leaderboard">Leaderboard</string>
     <string name="gameover_main_menu">Main Menu</string>
     <string name="gameover_play_again">Play Again</string>

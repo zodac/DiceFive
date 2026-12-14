@@ -6,7 +6,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,11 +26,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,9 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,7 +66,6 @@ import net.zodac.dicefive.resources.gameover_main_menu
 import net.zodac.dicefive.resources.gameover_new_top_score
 import net.zodac.dicefive.resources.gameover_play_again
 import net.zodac.dicefive.resources.gameover_review
-import net.zodac.dicefive.resources.gameover_review_cd
 import net.zodac.dicefive.resources.gameover_title
 import net.zodac.dicefive.resources.common_done
 import net.zodac.dicefive.resources.gameover_tutorial_done
@@ -74,8 +81,11 @@ import net.zodac.dicefive.ui.common.PageColumn
 import net.zodac.dicefive.ui.common.PageTopBar
 import net.zodac.dicefive.ui.common.SoraFontFamily
 import net.zodac.dicefive.ui.common.TwoPanes
-import net.zodac.dicefive.ui.common.WholeWordsText
-import net.zodac.dicefive.ui.common.isLargeFont
+import net.zodac.dicefive.ui.common.FontFitCache
+import net.zodac.dicefive.ui.common.FontFitKey
+import net.zodac.dicefive.ui.common.fitFontSize
+import net.zodac.dicefive.ui.common.sizeAtNormalFont
+import net.zodac.dicefive.ui.common.textScale
 import net.zodac.dicefive.ui.common.groupReduceMotion
 import net.zodac.dicefive.ui.common.grouped
 import net.zodac.dicefive.ui.common.localised
@@ -88,6 +98,12 @@ import net.zodac.dicefive.ui.theme.OnPrimary
 
 /** Matches the length of celebration.ogg, so the fireworks burst finishes right as the fanfare does. */
 private const val CELEBRATION_MILLIS = 3300
+
+/** A secondary action's least height: room for its icon over one line of label, past the 48dp touch target. */
+private val SECONDARY_ACTION_MIN_HEIGHT = 64.dp
+
+/** A secondary action's padding each side of its label. */
+private val SECONDARY_ACTION_SIDE_PADDING = 4.dp
 
 /**
  * The end-of-game results page.
@@ -210,56 +226,111 @@ fun GameOverScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
                             }
 
-                            // The detours, in a row of their own over the two real exits from this screen: Review, and -
-                            // for a game on a board - Leaderboard beside it. Review is full width when it's alone.
-                            // "Review" is short so Leaderboard fits beside it; TalkBack hears what it reviews.
-                            val reviewDescription = stringResource(Res.string.gameover_review_cd)
-                            // Half a row each: at a large font a label shrinks (no smaller than at 100%) rather than break mid-word.
-                            val largeFont = LocalDensity.current.isLargeFont
-                            val detourLabel = @Composable { label: String ->
-                                val style = MaterialTheme.typography.titleMedium
-                                if (largeFont) WholeWordsText(text = label, style = style, textAlign = TextAlign.Center) else Text(text = label, style = style)
-                            }
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedButton(
-                                    onClick = onReviewScorecards,
-                                    modifier = Modifier.weight(1f).heightIn(min = MAIN_ACTION_HEIGHT).semantics { contentDescription = reviewDescription },
-                                ) {
-                                    detourLabel(stringResource(Res.string.gameover_review))
-                                }
-                                if (showLeaderboard) {
-                                    OutlinedButton(
-                                        onClick = { onLeaderboard?.invoke() },
-                                        enabled = onLeaderboard != null,
-                                        modifier = Modifier.weight(1f).heightIn(min = MAIN_ACTION_HEIGHT),
-                                    ) {
-                                        detourLabel(stringResource(Res.string.gameover_leaderboard))
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            // Play Again leads, full width and the screen's one filled button; the other ways on are a quiet row
+                            // of icon-over-label text buttons under it, sharing the width equally. Leaderboard is there only for
+                            // a game on a board.
+                            Button(
+                                onClick = onPlayAgain,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = MAIN_ACTION_HEIGHT),
                             ) {
-                                OutlinedButton(
-                                    onClick = onBackToMenu,
-                                    modifier = Modifier.weight(1f).heightIn(min = MAIN_ACTION_HEIGHT),
-                                ) {
-                                    Text(text = stringResource(if (tutorialFinished) Res.string.common_done else Res.string.gameover_main_menu), style = MaterialTheme.typography.titleMedium)
-                                }
-                                Button(
-                                    onClick = onPlayAgain,
-                                    modifier = Modifier.weight(1f).heightIn(min = MAIN_ACTION_HEIGHT),
-                                ) {
-                                    Text(text = stringResource(if (tutorialFinished) Res.string.gameover_tutorial_new_game else Res.string.gameover_play_again), style = MaterialTheme.typography.titleMedium)
-                                }
+                                Icon(imageVector = if (tutorialFinished) Symbols.PlayArrow else Symbols.Replay, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                                Text(text = stringResource(if (tutorialFinished) Res.string.gameover_tutorial_new_game else Res.string.gameover_play_again), style = MaterialTheme.typography.titleMedium)
                             }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            SecondaryActions(
+                                listOfNotNull(
+                                    SecondaryAction(
+                                        icon = if (tutorialFinished) Symbols.Check else Symbols.House,
+                                        label = stringResource(if (tutorialFinished) Res.string.common_done else Res.string.gameover_main_menu),
+                                        onClick = onBackToMenu,
+                                    ),
+                                    // The finished board, read-only: every player's scorecard.
+                                    SecondaryAction(
+                                        icon = Symbols.Casino,
+                                        label = stringResource(Res.string.gameover_review),
+                                        onClick = onReviewScorecards,
+                                    ),
+                                    // Enabled once the game's rows are written, opening its mode's board at this game's row.
+                                    if (showLeaderboard) {
+                                        SecondaryAction(
+                                            icon = Symbols.MilitaryTech,
+                                            label = stringResource(Res.string.gameover_leaderboard),
+                                            onClick = { onLeaderboard?.invoke() },
+                                            enabled = onLeaderboard != null,
+                                        )
+                                    } else {
+                                        null
+                                    },
+                                ),
+                            )
                         },
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
+        }
+    }
+}
+
+/** One of the results page's quieter ways on, under Play Again. */
+private class SecondaryAction(
+    val icon: ImageVector,
+    val label: String,
+    val onClick: () -> Unit,
+    val enabled: Boolean = true,
+)
+
+/**
+ * [actions] as a row of text buttons sharing its width equally, each its icon (silent) over its label, all as tall as the
+ * tallest. The labels share one size: the style's, stepped down until every word of every label fits its button, but
+ * no smaller than at a 100% font; a label wraps only between words.
+ */
+@Composable
+private fun SecondaryActions(actions: List<SecondaryAction>) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = MaterialTheme.typography.labelLarge
+    val words = actions.flatMap { action -> action.label.split(' ').filter { it.isNotEmpty() } }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val room = with(density) { constraints.maxWidth / actions.size - (SECONDARY_ACTION_SIDE_PADDING * 2).roundToPx() }
+        val fontSize = remember(words, style, room, density) {
+            if (constraints.maxWidth == Constraints.Infinity) {
+                style.fontSize
+            } else {
+                val min = density.sizeAtNormalFont(style.fontSize)
+                FontFitCache.getOrPut(FontFitKey(words, style, min, 0.5.sp, room, density.density, density.textScale)) {
+                    fitFontSize(style.fontSize, min, 0.5.sp) { size ->
+                        words.all { measurer.measure(text = it, style = style.copy(fontSize = size), maxLines = 1, softWrap = false).size.width <= room }
+                    }
+                }.size
+            }
+        }
+        // The line height shrinks with the size, so a wrapped label keeps the gap meant for its size.
+        val labelStyle = if (style.lineHeight.isSp && style.fontSize.isSp) {
+            style.copy(fontSize = fontSize, lineHeight = (style.lineHeight.value * fontSize.value / style.fontSize.value).sp)
+        } else {
+            style.copy(fontSize = fontSize)
+        }
+        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            for (action in actions) {
+                TextButton(
+                    onClick = action.onClick,
+                    enabled = action.enabled,
+                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = SECONDARY_ACTION_MIN_HEIGHT),
+                    contentPadding = PaddingValues(horizontal = SECONDARY_ACTION_SIDE_PADDING, vertical = 8.dp),
+                ) {
+                    // From the top, so the icons stay in line when one label wraps.
+                    Column(
+                        modifier = Modifier.fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Top),
+                    ) {
+                        Icon(imageVector = action.icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                        Text(text = action.label, style = labelStyle, textAlign = TextAlign.Center)
+                    }
                 }
             }
         }

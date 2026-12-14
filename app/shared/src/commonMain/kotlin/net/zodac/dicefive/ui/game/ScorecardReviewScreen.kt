@@ -24,8 +24,8 @@ import net.zodac.dicefive.ui.common.ScreenScaffold
 import net.zodac.dicefive.ui.common.stringResource
 
 /**
- * Read-only view of every player's finished scorecard, reached from [GameOverScreen]'s "Review
- * Scorecards" button. Reuses [PlayerHeaderBar] purely as a player switcher (there's no "current
+ * Read-only view of every player's finished scorecard, reached from [GameOverScreen]'s "View
+ * Board" button. Reuses [PlayerHeaderBar] purely as a player switcher (there's no "current
  * turn" any more, so the tapped tab is just passed through as [PlayerHeaderBar]'s active tab) and
  * [ReadOnlyScoreboard] for the card itself, same as tapping another player's tab mid-game.
  */
