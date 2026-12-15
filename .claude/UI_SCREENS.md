@@ -331,7 +331,9 @@ exists opens Standard's.
     - The card is as tall as its rows, growing until it has the page, then the list scrolls inside it. Its page controls
         are under it, in a row whose height is reserved so a one-page board ends where a two-page one does. In landscape
         they share the drop-down's row (`LeaderboardPagination`) over a 640dp table.
-    - A long press on a row shows its date (a mode's board's title says the mode). That is the row's `stateDescription`.
+    - A tap or long press on a row shows its date (a mode's board's title says the mode). It stays up, like the bonus
+        totals, until the next tap anywhere closes it (that tap does nothing else), and meanwhile the row has the gold
+        outline of a row opened from Game Over. The date is the row's `stateDescription`.
     - **While a page scrolls** (whenever its scrollbar shows), its title row has gold up and down arrows
         (`UpDownButtons`, as on Achievements' category headers, there in the header's own colour) that glide to its top
         and bottom (`smoothScrollToItem`, or jump under reduced motion), each faded and disabled at its own end. They're

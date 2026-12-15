@@ -409,8 +409,8 @@ they open on, then **Combined**, every mode's games together, last (a divider af
     - Every board has only games with no modifier on (`playedUnmodified`). A **mode's board** has its mode's, the same
         ones its online leaderboard takes. **Combined** has every mode's (Stud's and Third Wind's run far above
         Standard's), each name in its mode's colour (`UI.md`, "Mode colours").
-    - Rows show rank, name, 5x count and score. A long press shows the date, and on Combined the mode; that is also the
-        row's spoken state.
+    - Rows show rank, name, 5x count and score. A tap or long press shows the date, and on Combined the mode, until the
+        next tap anywhere, the row outlined in gold meanwhile; that is also the row's spoken state.
 - **Statistics** (`StatisticsScreen`). One card per distinct human *name*; a rename starts a new player.
     - **Pages** (`ModePage`). The drop-down picks one; the pick is the `statistics_choice` preference (as the
         Leaderboard's). A mode's page has that mode's games alone: its own numbers, win streaks, best score and first game
