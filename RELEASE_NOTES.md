@@ -1,0 +1,8 @@
+- Game Over now marks a winner whose score is a new top score on the mode's Leaderboard
+- Game Over's buttons are rearranged: Play Again across the full width, with Main Menu, View Board, and Leaderboard under it
+- The Leaderboard, opened from Game Over, now outlines every player's score from the game, not just the winner's
+- Tapping a Leaderboard score now keeps its details up until the next tap, and outlines the score in gold meanwhile
+- `Dice Whisperer` achievement now needs 100 5x, with a banner for every 10 along the way
+- The cup now tips back upright after a turn is scored, rather than appearing upright at once
+- Fixed a scorecard box's pattern popping back in after the 5x flash, rather than fading in with it
+- Faster start-up when signed in to Play Games and nothing has changed since the last cloud save

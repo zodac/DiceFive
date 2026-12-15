@@ -46,6 +46,9 @@ class AppTooltipState internal constructor(internal val state: TooltipState) {
     /** Hides the tooltip. */
     fun dismiss() = state.dismiss()
 
+    /** Whether the tooltip is up, or on its way up: false from the moment it starts to close. */
+    val isShown: Boolean get() = state.transition.targetState
+
     /** Shows the tooltip if it's hidden, hides it if it's showing. */
     suspend fun toggle() = if (state.isVisible) state.dismiss() else state.show()
 }
@@ -189,29 +192,31 @@ fun tooltipMarkup(text: String): AnnotatedString {
  * tooltip around it and shows it, and from then on it behaves as [AppTooltip] does. [message] is read only
  * then, or when a screen reader asks - the `stateDescription` carries the same words, since a tooltip isn't
  * announced - so nothing is formatted for rows nobody touches.
+ *
+ * The tooltip is persistent: it stays up until the next tap, anywhere, closes it (that tap does nothing else). [content] is
+ * told whether it is up (`shown`), to mark itself meanwhile.
  */
 @Composable
-fun OnDemandTooltip(message: () -> String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun OnDemandTooltip(message: () -> String, modifier: Modifier = Modifier, content: @Composable (shown: Boolean) -> Unit) {
     var armed by remember { mutableStateOf(false) }
     val showDetailsLabel = stringResource(Res.string.common_show_details)
     // Spoken whether or not it's armed. Read lazily: the block runs when semantics are collected.
     val spoken = Modifier.semantics(mergeDescendants = true) { stateDescription = message().replace("\n", ", ") }
     if (armed) {
-        val state = rememberAppTooltipState()
+        val state = rememberAppTooltipState(persistent = true)
         LaunchedEffect(Unit) { state.show() }
         val scope = rememberCoroutineScope()
         AppTooltip(
             message = message(),
             modifier = modifier.then(spoken).pointerInput(Unit) { detectTapGestures(onTap = { scope.launch { state.show() } }) },
             state = state,
-            content = content,
-        )
+        ) { content(state.isShown) }
     } else {
         Box(
             modifier = modifier
                 .then(spoken)
                 .semantics { onLongClick(label = showDetailsLabel) { armed = true; true } }
                 .pointerInput(Unit) { detectTapGestures(onTap = { armed = true }, onLongPress = { armed = true }) },
-        ) { content() }
+        ) { content(false) }
     }
 }

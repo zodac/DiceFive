@@ -9,11 +9,16 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import android.view.MotionEvent
+import android.view.View
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,6 +49,7 @@ import net.zodac.dicefive.online.OnlineAccount
 import net.zodac.dicefive.ui.scores.ScoresScreen
 import net.zodac.dicefive.ui.scores.ScoresViewModel
 import net.zodac.dicefive.ui.theme.DiceFiveTheme
+import net.zodac.dicefive.ui.theme.Primary
 
 /** Signed in to a service with leaderboards, recording which one is opened. */
 private class LeaderboardServices : GameServices by NoGameServices {
@@ -93,6 +99,14 @@ class ScoresScreenTest : UiTest() {
         waitForIdle()
     }
 
+    /** Every window's root view on screen, a popup's included: Android keeps no public list of them. */
+    @Suppress("UNCHECKED_CAST") // WindowManagerGlobal.mViews is an ArrayList<View>.
+    private fun windowViews(): List<View> {
+        val global = Class.forName("android.view.WindowManagerGlobal")
+        val instance = global.getMethod("getInstance").invoke(null)
+        return global.getDeclaredField("mViews").apply { isAccessible = true }.get(instance) as List<View>
+    }
+
     private fun ComposeUiTest.stateOf(name: String) =
         onNodeWithText(name).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
 
@@ -134,6 +148,37 @@ class ScoresScreenTest : UiTest() {
         compose.onNodeWithText("Player1").performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onAllNodesWithText("Standard").assertCountEquals(1)
+    }
+
+    @Test
+    fun aTappedRowsDateStaysUpOutlinedInGoldUntilTheNextTapWhichOnlyClosesIt() = uiTest {
+        // Five rows, so the 4th is a plain one, off the podium.
+        val rows = (1L..5L).map { rowOf(it, 1_000 - it.toInt(), GameMode.STANDARD) }
+        show(rows)
+        val date4 = compose.stateOf("Player4")!!
+        // The middle of the row's left edge, where the outline is drawn.
+        fun edge() = compose.onNodeWithText("Player4").captureToImage().asAndroidBitmap().let { it.getPixel(0, it.height / 2) }
+        val plain = edge()
+
+        compose.onNodeWithText("Player4").performClick()
+        compose.waitForIdle()
+        // Long past a plain tooltip's time-out.
+        compose.mainClock.advanceTimeBy(10_000)
+        compose.waitForIdle()
+        compose.onNodeWithText(date4).assertIsDisplayed()
+        // The gold of a row opened from Game Over.
+        assertEquals(Primary.toArgb(), edge())
+
+        // The next tap anywhere closes it, and does nothing else: the popup is focusable, so its window takes a tap outside
+        // it. A test's tap goes straight to the screen under it instead, so this one goes to the popup's window, as a device
+        // would send it.
+        val popupWindow = windowViews().last { it.javaClass.simpleName == "PopupLayout" }
+        val down = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, -1f, -1f, 0)
+        compose.runOnUiThread { popupWindow.dispatchTouchEvent(down) }
+        down.recycle()
+        compose.waitForIdle()
+        compose.onAllNodesWithText(date4).assertCountEquals(0)
+        assertEquals(plain, edge())
     }
 
     @Test

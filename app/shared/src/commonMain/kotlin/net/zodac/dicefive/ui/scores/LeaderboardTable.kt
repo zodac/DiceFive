@@ -99,7 +99,7 @@ private val PODIUM_END_EXTRA_PADDING = 4.dp
 private val PODIUM_ROW_GAP = 4.dp
 
 
-/** The gold outline round the row the Leaderboard was opened at from Game Over. */
+/** The gold outline round a row the Leaderboard was opened at from Game Over, and round a row while its details are up. */
 private val HIGHLIGHT_BORDER_WIDTH = 1.5.dp
 
 /** The padding above and below an ordinary (non-podium) row's text. */
@@ -140,7 +140,7 @@ internal val LANDSCAPE_TABLE_WIDTH = 640.dp
 /**
  * One leaderboard as a card: [header] (the board's title, a heading, and whatever sits on its row), the column
  * headings, then the page's rows ranked by the tie-break house rule, with 1st-3rd called out in gold, silver, and
- * bronze. A long press on a row shows its date. On [combined], where rows of every mode share the table, each name is in
+ * bronze. A tap or long press on a row shows its date, until the next tap anywhere, and outlines the row in gold meanwhile. On [combined], where rows of every mode share the table, each name is in
  * its mode's colour and the long press adds the mode.
  * A board with no scores shows [emptyText] instead of the card.
  *
@@ -373,7 +373,7 @@ private fun ScoreRow(
     val justPlayed = if (highlighted) stringResource(Res.string.scores_just_played) else null
 
     // Built on a long press only: see OnDemandTooltip.
-    OnDemandTooltip(message = { listOfNotNull(formatTimestamp(entry.timestampEpochMillis), modeName, justPlayed).joinToString("\n") }) {
+    OnDemandTooltip(message = { listOfNotNull(formatTimestamp(entry.timestampEpochMillis), modeName, justPlayed).joinToString("\n") }) { shown ->
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -393,7 +393,7 @@ private fun ScoreRow(
                         else -> Color.Transparent
                     },
                 )
-                .then(if (highlighted) Modifier.border(HIGHLIGHT_BORDER_WIDTH, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier)
+                .then(if (highlighted || shown) Modifier.border(HIGHLIGHT_BORDER_WIDTH, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier)
                 .padding(horizontal = 8.dp, vertical = if (onPodium) 6.dp else PLAIN_ROW_VERTICAL_PADDING),
             verticalAlignment = Alignment.CenterVertically,
         ) {
