@@ -98,12 +98,12 @@ roll five dice to make poker hands and score big!"
     `onlineLeaderboardKey`. Rename what players see, never the id.
 - **`RELEASE_NOTES.md` belongs to the maintainer.** Never create, edit, empty or tidy it without their explicit
     agreement in this conversation. Once they agree, use Edit/Write, not the shell.
-    - `.claude/hooks/guard-release-notes.sh` backs this up: an edit waits for a permission prompt, and a shell change is
+    - `ai-sandbox/rules/hooks/optional/guard-release-notes.sh` backs this up: an edit waits for a permission prompt, and a shell change is
         undone. The prompt is a backstop, not permission.
     - The hook can't tell who changed the file during a shell command, so the maintainer's own edit made meanwhile is
         undone too. It keeps an approved Edit/Write from any session, and saves whatever it replaces in
         `.git/release-notes-guard/`. When it says it put the file back, tell the maintainer where the replaced version is.
-    - Only the release workflow empties it. Hook tests: `.claude/hooks/tests/run-hook-tests.sh`.
+    - Only the release workflow empties it. The sandbox tests the hook when a session opens.
     - It's blank between releases; all of it becomes the Android release's notes (`DESIGN.md`, "Release pipeline").
 - **Edit files with the Edit/Write tools first.** Use a shell or Python script only for a change across many files or
     a bulk pattern-based edit, and make the script fail when a pattern doesn't match rather than write the file
