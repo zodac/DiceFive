@@ -76,7 +76,7 @@ The generators are unit tests in `app/android/src/test/.../store/`, skipped with
 - Each is tagged `@StorePart(...)`. `-PstoreAssetParts` picks parts, and `-PstoreAssetsDir` sets where raw renders go.
 - They check nothing, so CI's checks never run them. Only the README-assets workflow does (below).
 - `magick` is ImageMagick's own AppImage, the same build in the sandbox (ai-sandbox's `android` layer) and in CI
-    (`.github/scripts/install_imagemagick.sh`, which reads the version from that layer). The script passes the app's font
+    (`code-quality-config/scripts/android/ci/install_imagemagick.sh`, which reads the version from that layer). The script passes the app's font
     to every text and `montage` call: the AppImage's default font needs system fonts a runner may not have.
 
 ## The README's images
