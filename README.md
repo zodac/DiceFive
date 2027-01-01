@@ -105,7 +105,7 @@ achievements and scores to the ones already there.
 
 ## Licence
 
-Copyright (c) 2026 zodac.net. **All rights reserved** - DiceFive's own code and artwork are proprietary. This
+Copyright (c) 2026-2027 zodac.net. **All rights reserved** - DiceFive's own code and artwork are proprietary. This
 repository is public so the source can be read; that does not grant permission to copy, modify, redistribute,
 or publish it. See [`LICENSE`](LICENSE).
 
