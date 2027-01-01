@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""
-Tests the parts of .github/scripts/ci_upgrade_check.py that need no device: reading the board, and what counts as the
-game having changed.
+"""Tests the parts of .github/scripts/ci_upgrade_check.py that need no device.
+
+These are reading the board, and what counts as the game having changed.
 
 Usage: python3 -I scripts/tests/ci-upgrade-check-test.py   (from the repository root)
 """

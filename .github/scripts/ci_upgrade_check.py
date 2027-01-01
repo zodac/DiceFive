@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""
-Plays a game on the last release, upgrades the app over it, and confirms that game resumes where it was left.
+"""Plays a game on the last release, upgrades the app over it, and confirms that game resumes where it was left.
+
 android-release.yml's upgrade-check job runs it on an emulator; .claude/EMULATOR.md explains the job.
 
 It drives the app with adb and UiAutomator's dump rather than the Baseline Profile journey (Journeys.kt): the journey
@@ -22,7 +22,7 @@ import re
 import subprocess
 import sys
 import time
-import xml.etree.ElementTree as ElementTree
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 PACKAGE = "net.zodac.dicefive.github"
@@ -58,7 +58,7 @@ class Verdict(Exception):
 
 
 def adb(*args, check=True, timeout=300):
-    """adb's stdout. Failing with check on, it raises with what adb said."""
+    """Adb's stdout. Failing with check on, it raises with what adb said."""
     result = subprocess.run(["adb", *args], capture_output=True, text=True, timeout=timeout, check=False)
     if check and result.returncode != 0:
         raise DriveFailure(f"adb {' '.join(args)} failed: {result.stdout} {result.stderr}".strip())
@@ -67,7 +67,7 @@ def adb(*args, check=True, timeout=300):
 
 def parse_screen(xml_text):
     """The nodes of a UiAutomator dump."""
-    return list(ElementTree.fromstring(xml_text).iter("node"))
+    return list(ET.fromstring(xml_text).iter("node"))
 
 
 def read_screen():
@@ -77,7 +77,7 @@ def read_screen():
     xml_text = adb("exec-out", "cat", "/sdcard/screen.xml", check=False)
     try:
         return parse_screen(xml_text)
-    except ElementTree.ParseError:
+    except ET.ParseError:
         return []
 
 
@@ -114,10 +114,10 @@ def numbers_in(text):
 
 
 def snapshot(nodes):
-    """
-    What a saved game has to bring back: each visible name and total (the board's only plain text), the rolls left, and
-    each die's value. Only the numbers of a description are kept, so rewording one in a release isn't taken for a lost
-    game.
+    """What a saved game has to bring back.
+
+    Each visible name and total (the board's only plain text), the rolls left, and each die's value. Only the numbers of
+    a description are kept, so rewording one in a release isn't taken for a lost game.
     """
     cup = find_cup(nodes)
     board_text = sorted(node.get("text") for node in nodes if node.get("text"))
@@ -154,9 +154,9 @@ def check_not_crashed(nodes):
 
 
 def wait_for(what, condition, timeout=STEP_TIMEOUT_SECONDS):
-    """
-    The first answer of condition(nodes) that isn't None, False, or empty, read from the screen until timeout, or a
-    failure naming what. Not by truth: a node without children, as most are, is false to Python.
+    """The first answer of condition(nodes) that isn't None, False, or empty, read from the screen until timeout.
+
+    Without one, a failure naming what. Not by truth: a node without children, as most are, is false to Python.
     """
     deadline = time.monotonic() + timeout
     nodes = []
@@ -172,9 +172,9 @@ def wait_for(what, condition, timeout=STEP_TIMEOUT_SECONDS):
 
 
 def tap_until(what, find, done):
-    """
-    Taps what find(nodes) returns until done(nodes) says it took: a starved emulator drops taps. Tapped again only after
-    TAP_RETRY_SECONDS without done, and never while done holds, so a slow tap isn't doubled.
+    """Taps what find(nodes) returns until done(nodes) says it took: a starved emulator drops taps.
+
+    Tapped again only after TAP_RETRY_SECONDS without done, and never while done holds, so a slow tap isn't doubled.
     """
     deadline = time.monotonic() + STEP_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
@@ -221,7 +221,7 @@ def tap_changing_cup(what, find):
 
 def roll():
     """Rolls, and returns the dice once they've landed."""
-    tap_changing_cup("the dice cup", lambda nodes: find_cup(nodes))
+    tap_changing_cup("the dice cup", find_cup)
     wait_for("the dice to land", settled_after_roll)
     return dice_values(read_screen())
 

@@ -9,6 +9,7 @@ import math
 import pathlib
 import re
 import sys
+from itertools import starmap
 
 DRAWABLES = pathlib.Path(__file__).resolve().parent.parent / "app/android/src/main/res/drawable"
 
@@ -109,7 +110,7 @@ def path_data(polygon):
 
 
 def colour(rgb, shade=1.0):
-    return "#%02X%02X%02X" % tuple(min(255, int(channel * shade)) for channel in rgb)
+    return "#" + "".join(f"{min(255, int(channel * shade)):02X}" for channel in rgb)
 
 
 def pip_ring(face_point, place, x, y):
@@ -140,7 +141,7 @@ def project(die):
         def face_point(a, b, corner=corner, u=u, v=v):
             return to_screen(tuple(corner[i] + u[i] * a + v[i] * b for i in range(3)))
 
-        outline += [face_point(a, b) for a, b in rounded_square()]
+        outline += list(starmap(face_point, rounded_square()))
         visible.append((centre[2], face_value, face_point, turned))
 
     # The whole outline is centred on the die's centre, so a tilt doesn't move the die.
@@ -204,7 +205,7 @@ def themed_die(die):
 
 def with_foreground_dice(text):
     """Each die's paths run from the comment that names its value to the next comment, or the zoom's end."""
-    pattern = re.compile(r'(<!-- (?:(?!-->).)*?Showing (\d)(?:(?!-->).)*?-->\n)(.*?)(?=\n\n    (?:<!--|</group>))',
+    pattern = re.compile(r"(<!-- (?:(?!-->).)*?Showing (\d)(?:(?!-->).)*?-->\n)(.*?)(?=\n\n    (?:<!--|</group>))",
                          re.DOTALL)
     dice = {die[0]: die for die in DICE}
     seen = []
@@ -222,7 +223,7 @@ def with_foreground_dice(text):
 def with_themed_dice(text):
     """The dice are the run of even-odd paths made only of straight lines; the cup's body has curves."""
     one = r'[ \t]*<path\s+android:fillType="evenOdd"\s+android:fillColor="#000000"\s+android:pathData="M[^"C]*" />'
-    run = re.compile(rf'{one}(?:\s*{one})*')
+    run = re.compile(rf"{one}(?:\s*{one})*")
     matches = run.findall(text)
     if len(matches) != 1:
         sys.exit(f"Expected one run of themed dice, found {len(matches)}")
