@@ -33,7 +33,7 @@ baselineProfile = "1.5.0"
 uiautomator = "2.4.1"
 profileinstaller = "1.4.1"
 playGames = "22.1.0"
-playBilling = "9.1.0"
+playBilling = "9.2.1"
 # Not used by the app: Play Games' play-services-base still asks for fragment 1.1.0, which Play Console reports as
 # outdated, so the Android module raises it to this through a constraint.
 fragment = "1.9.2"

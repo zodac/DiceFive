@@ -257,7 +257,7 @@ class PlayBillingStore private constructor(application: Application) : Store {
          * [licenceKey], only a purchase it signed counts ([PurchaseSignature]); with none, every one does.
          */
         internal fun List<Purchase>.unlockAllStyles(licenceKey: String = BuildConfig.PLAY_LICENCE_KEY): Purchase? = filter {
-            ProductKey.UNLOCK_ALL_STYLES in it.products &&
+            it.productsList.any { product -> product.productId == ProductKey.UNLOCK_ALL_STYLES } &&
                 (licenceKey.isEmpty() || PurchaseSignature.isValid(licenceKey, it.originalJson, it.signature))
         }
             .let { ours -> ours.firstOrNull { it.purchaseState == Purchase.PurchaseState.PURCHASED } ?: ours.firstOrNull() }
